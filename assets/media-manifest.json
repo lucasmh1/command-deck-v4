@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "tracks": [
+    {
+      "id": "command-horizon",
+      "title": "Command Horizon",
+      "subtitle": "Atmospheric command deck chill & cinematic synth pads",
+      "mood": "Atmospheric Chill",
+      "model": "lyria-3.5",
+      "file": "assets/music/command-horizon.mp3",
+      "cover": "assets/images/cover-horizon.jpg",
+      "durationSec": 171.26
+    },
+    {
+      "id": "neon-overdrive",
+      "title": "Neon Overdrive",
+      "subtitle": "Sleek cyber synthwave groove with crisp arpeggios",
+      "mood": "Cyber Synthwave",
+      "model": "lyria-3.5",
+      "file": "assets/music/neon-overdrive.mp3",
+      "cover": "assets/images/cover-overdrive.jpg",
+      "durationSec": 172.83
+    },
+    {
+      "id": "orbital-zen",
+      "title": "Orbital Zen",
+      "subtitle": "Tranquil deep-space focus ambient & glass harmonics",
+      "mood": "Deep Space Focus",
+      "model": "lyria-3.5",
+      "file": "assets/music/orbital-zen.mp3",
+      "cover": "assets/images/cover-zen.jpg",
+      "durationSec": 172.09
+    },
+    {
+      "id": "quantum-pulse",
+      "title": "Quantum Pulse",
+      "subtitle": "Energetic futuristic electronic & sci-fi lo-fi beat",
+      "mood": "Sci-Fi Electronic",
+      "model": "lyria-3.5",
+      "file": "assets/music/quantum-pulse.mp3",
+      "cover": "assets/images/cover-pulse.jpg",
+      "durationSec": 171.23
+    }
+  ],
+  "sfx": {
+    "boot": "assets/sfx/boot.mp3",
+    "click": "assets/sfx/click.mp3",
+    "hover": "assets/sfx/hover.mp3",
+    "panel-open": "assets/sfx/panel-open.mp3",
+    "panel-close": "assets/sfx/panel-close.mp3",
+    "station-activate": "assets/sfx/station-activate.mp3",
+    "notification": "assets/sfx/notification.mp3",
+    "theme-shift": "assets/sfx/theme-shift.mp3",
+    "alarm": "assets/sfx/alarm.mp3",
+    "footstep": "assets/sfx/footstep.mp3"
+  },
+  "ambientVideo": {
+    "file": "assets/video/command-ambient.mp4",
+    "poster": "assets/images/ambient-poster.jpg",
+    "model": "gemini-omni-1.2-flash",
+    "durationSec": 10.0,
+    "width": 1280,
+    "height": 720,
+    "sizeBytes": 1247714
+  },
+  "metadata": {
+    "generatedAt": "2026-12-03T05:31:00Z",
+    "producer": "media-forge",
+    "models": {
+      "music": "lyria-3.5",
+      "sfx": "lyria-3.5",
+      "video": "gemini-omni-1.2-flash",
+      "image": "gemini-nano-banana-2.1"
+    },
+    "audioMastering": {
+      "musicTargetLUFS": -14,
+      "musicBitrateKbps": 192,
+      "sfxBitrateKbps": 160
+    }
+  }
+}

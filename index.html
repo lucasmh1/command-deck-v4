@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="emerald">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucas Hemlani // Command Deck V4</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/futuristic-upgrade.css">
+</head>
+<body class="mode-hud">
+
+    <!-- Interactive WebGL2 + Three.js 3D Command Library Mount -->
+    <div id="world3dMount" class="world3d-mount" aria-label="Interactive 3D Command Center Library"></div>
+
+    <!-- 3D Library Walk-Around HUD Overlay -->
+    <div id="world3dHud" class="world3d-hud" aria-hidden="true">
+        <div class="w3d-topbar">
+            <div class="w3d-topbar-left">
+                <span class="w3d-live-dot"></span>
+                <span class="w3d-zone-label" id="w3dZoneLabel">ATRIUM // COMMAND LIBRARY</span>
+                <span class="w3d-renderer-badge" id="w3dRendererBadge">WEBGL2</span>
+            </div>
+            <div class="w3d-coords" id="w3dCoords">X: 0.0 &nbsp; Y: 1.7 &nbsp; Z: 12.0</div>
+            <div class="w3d-topbar-right">
+                <button type="button" class="active-sound-pill w3d-sound-pill" id="w3dActiveSoundPill" title="Currently Playing Sound — Click to Open Music Player">
+                    <span class="eq-bars" aria-hidden="true">
+                        <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+                    </span>
+                    <span id="w3dActiveSoundTitle">STANDBY</span>
+                </button>
+                <button type="button" class="w3d-hud-btn" id="w3dAudioBtn" title="Open Audio &amp; YouTube Music Hub">
+                    <i class="fa-solid fa-headphones"></i>
+                    <span>AUDIO / YT</span>
+                </button>
+                <button type="button" class="w3d-hud-btn w3d-exit-btn" id="exit3dWalkBtn" title="Return to Command Center HUD">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>COMMAND HUD</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="w3dCrosshair" class="w3d-crosshair" aria-hidden="true"></div>
+
+        <div id="w3dInteractPrompt" class="w3d-interact-prompt" aria-live="polite">
+            <span class="w3d-interact-key">E</span>
+            <div class="w3d-interact-copy">
+                <strong id="w3dInteractTitle">Station</strong>
+                <small id="w3dInteractSub">Press E or Click to Open</small>
+            </div>
+            <button type="button" class="w3d-interact-btn" id="w3dInteractBtn">OPEN</button>
+        </div>
+
+        <div id="w3dCompass" class="w3d-compass" aria-label="3D Library Station Quick-Warp"></div>
+
+        <div id="w3dControlsHint" class="w3d-controls-hint">
+            <button type="button" class="w3d-hint-toggle" id="w3dHintToggle" title="Toggle Controls Guide">
+                <i class="fa-solid fa-keyboard"></i>
+                <span>CONTROLS</span>
+                <i class="fa-solid fa-chevron-down w3d-hint-chevron"></i>
+            </button>
+            <div class="w3d-hint-body">
+                <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk &nbsp;•&nbsp; <kbd>Shift</kbd> Sprint</div>
+                <div><kbd>Click</kbd> Look (or Drag) &nbsp;•&nbsp; <kbd>Space</kbd> Hop</div>
+                <div><kbd>E</kbd> / Click Station &nbsp;•&nbsp; <kbd>ESC</kbd> Release Mouse</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Omni/Veo Ambient Cinema Backdrop Layer -->
+    <div id="ambientCinemaLayer" class="ambient-cinema-layer" aria-hidden="true">
+        <video id="ambientCinemaVideo" class="ambient-cinema-video" autoplay muted loop playsinline preload="metadata" poster="assets/images/ambient-poster.jpg">
+            <source src="assets/video/command-ambient.mp4" type="video/mp4">
+        </video>
+        <div class="ambient-cinema-vignette"></div>
+    </div>
+
+    <!-- Interactive Background Canvas (Constellation + Matrix Rain Modes) -->
+    <canvas id="particleCanvas"></canvas>
+    <div class="ambient-aurora"></div>
+    <div class="scanline-overlay"></div>
+
+    <!-- Top SaaS Command Header -->
+    <header class="saas-header">
+        <div class="brand">
+            <div class="brand-badge">
+                <i class="fa-solid fa-bolt"></i>
+            </div>
+            <div class="brand-title">
+                <span>LUCAS HEMLANI</span>
+                <h2>COMMAND HUB <small>OS v4.0</small></h2>
+            </div>
+        </div>
+
+        <div class="header-center">
+            <div class="telemetry-pill">
+                <span class="status-dot"></span>
+                <span id="greetingText">ONLINE</span>
+                <span class="divider">|</span>
+                <span id="datetime">INITIALIZING...</span>
+                <span class="divider">|</span>
+                <button type="button" class="weather-telemetry-btn" id="headerWeatherBtn" title="Live Weather &amp; Time-of-Day Status (Click to switch location or open Radar)">
+                    <i class="fa-solid fa-sun weather-sun-icon" id="timeOfDayIcon"></i>
+                    <span id="weatherTempDisplay">84°F</span>
+                    <span class="weather-loc-tag" id="weatherLocDisplay">AGAT, GU</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <!-- Quick Header Audio Player Pill -->
+            <div class="header-synth-pill" id="headerSynthQuick">
+                <canvas id="miniVisualizer" width="60" height="22"></canvas>
+                <select id="quickSynthSelect" class="synth-select" title="Select Ambient Audio">
+                    <option value="off">🎵 AMBIENT: OFF</option>
+                    <option value="zen">🎋 ZEN GARDEN</option>
+                    <option value="neural">🧠 NEURAL BEAT</option>
+                    <option value="edm">⚡ CYBER EDM</option>
+                    <option value="synthwave">🌆 OUTRUN 1984</option>
+                    <option value="chiptune">👾 8-BIT CHIPTUNE</option>
+                    <option value="darksynth">🔥 DARKSYNTH BASS</option>
+                    <option value="subspace">🌌 DEEP SUBSPACE</option>
+                </select>
+            </div>
+
+            <!-- Live Active Sound Playing Indicator (Opens Skinned Music Player Popup) -->
+            <div class="active-sound-pill-group" id="activeSoundPillGroup">
+                <button type="button" class="header-quick-play-btn" id="headerQuickPlayBtn" title="Play / Pause Gemini Lyria Originals" aria-label="Play or Pause Music">
+                    <i class="fa-solid fa-play"></i>
+                </button>
+                <button type="button" class="active-sound-pill" id="activeSoundPill" title="Active Sound Playing — Click to Open Lyria &amp; Music Player">
+                    <img id="activeSoundCover" class="active-sound-cover" src="" alt="" hidden>
+                    <span class="eq-bars" id="activeSoundEq" aria-hidden="true">
+                        <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+                    </span>
+                    <span class="active-sound-meta">
+                        <span id="activeSoundTitle">LYRIA READY</span>
+                        <small id="activeSoundSource">GEMINI AUDIO</small>
+                    </span>
+                </button>
+            </div>
+
+            <!-- 3D Library Walk-Around Mode Toggle -->
+            <button class="action-btn highlight-btn w3d-launch-btn" id="toggle3dWalkBtn" title="Enter Interactive 3D Command Library (WASD Walk-Around)">
+                <i class="fa-solid fa-cubes"></i>
+                <span class="btn-label">3D LIBRARY</span>
+            </button>
+
+            <!-- Audio Studio & Lyria Music Hub -->
+            <button class="action-btn" id="openAudioHubBtn" title="Gemini Lyria Music Studio, Studio SFX &amp; YouTube Music">
+                <i class="fa-solid fa-headphones"></i>
+                <span class="btn-label">AUDIO STUDIO</span>
+            </button>
+
+            <!-- Omni/Veo Ambient Cinema Backdrop Toggle -->
+            <button class="action-btn cinema-toggle-btn active" id="cinemaBgToggle" title="Toggle Omni/Veo Ambient Cinema Video Backdrop" aria-pressed="true">
+                <i class="fa-solid fa-film"></i>
+                <span class="btn-label" id="cinemaBgLabel">CINEMA</span>
+            </button>
+
+            <!-- Background Mode Toggle (Nodes vs Matrix Rain) -->
+            <button class="action-btn" id="bgModeToggle" title="Switch Background Visual Mode">
+                <i class="fa-solid fa-code"></i>
+                <span class="btn-label" id="bgModeLabel">NODES</span>
+            </button>
+
+            <!-- Theme Switcher -->
+            <div class="theme-selector" title="Switch Visual Core">
+                <button class="theme-dot active" data-theme="emerald" style="--dot-color: #00ff9d;"></button>
+                <button class="theme-dot" data-theme="violet" style="--dot-color: #a855f7;"></button>
+                <button class="theme-dot" data-theme="amber" style="--dot-color: #f59e0b;"></button>
+                <button class="theme-dot" data-theme="crimson" style="--dot-color: #f43f5e;"></button>
+            </div>
+
+            <button class="action-btn" id="soundToggle" title="Toggle UI Click Sounds">
+                <i class="fa-solid fa-volume-high"></i>
+                <span class="btn-label">SFX ON</span>
+            </button>
+
+            <div class="avatar" title="Lucas Hemlani">LH</div>
+        </div>
+    </header>
+
+    <main class="dashboard-viewport">
+
+        <!-- Centered Top-of-HUD TradingView Market Telemetry Ticker -->
+        <section class="hud-top-ticker-section" id="topMarketTickerBar" aria-label="Live Market Telemetry Ticker">
+            <div class="search-tv-telemetry spotlight-card">
+                <div class="search-tv-badge">
+                    <span class="telemetry-live-dot"></span>
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>MARKET TELEMETRY</span>
+                </div>
+                <div class="tradingview-widget-container search-tv-widget" style="color-scheme: normal;">
+                    <div class="tradingview-widget-container__widget"></div>
+                    <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+                    {
+                        "symbols": [
+                            { "proName": "TVC:GOLD", "title": "GOLD" },
+                            { "proName": "NASDAQ:NVDA", "title": "NVDA" },
+                            { "proName": "NASDAQ:AMZN", "title": "AMZN" },
+                            { "proName": "NASDAQ:TSLA", "title": "TSLA" },
+                            { "proName": "NASDAQ:SPCX", "title": "SPCX" },
+                            { "proName": "NASDAQ:MSFT", "title": "MSFT" },
+                            { "proName": "NYSE:TSM", "title": "TSMC" },
+                            { "proName": "NASDAQ:SMCI", "title": "SMCI" },
+                            { "proName": "NASDAQ:AMD", "title": "AMD" },
+                            { "proName": "NYSE:DELL", "title": "DELL" },
+                            { "proName": "NASDAQ:RKLB", "title": "RKLB" },
+                            { "proName": "NASDAQ:ASTS", "title": "ASTS" },
+                            { "proName": "NASDAQ:SNDK", "title": "SNDK" },
+                            { "proName": "NASDAQ:PEP", "title": "PEP" },
+                            { "proName": "NYSE:KO", "title": "KO" },
+                            { "proName": "NYSE:MS", "title": "MS" },
+                            { "proName": "NYSE:HSBC", "title": "HSBC" },
+                            { "proName": "NYSE:MO", "title": "MO" },
+                            { "proName": "NYSE:BOH", "title": "BOH" },
+                            { "proName": "NASDAQ:FHB", "title": "FHB" }
+                        ],
+                        "showSymbolLogo": true,
+                        "isTransparent": false,
+                        "displayMode": "compact",
+                        "colorTheme": "dark",
+                        "locale": "en"
+                    }
+                    </script>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hero Omni-Search Command Center -->
+        <section class="command-search-section">
+            <div class="omni-search-container">
+
+                <div class="search-top-bar">
+                    <div class="search-provider-tabs">
+                        <button type="button" class="tab-btn active" data-engine="google">
+                            <i class="fa-brands fa-google"></i> Google
+                        </button>
+                        <button type="button" class="tab-btn" data-engine="youtube">
+                            <i class="fa-brands fa-youtube"></i> YouTube
+                        </button>
+                        <button type="button" class="tab-btn" data-engine="bing">
+                            <i class="fa-brands fa-microsoft"></i> Bing
+                        </button>
+                        <button type="button" class="tab-btn" data-engine="perplexity">
+                            <i class="fa-solid fa-brain"></i> Perplexity
+                        </button>
+                    </div>
+                    <div class="search-telemetry">
+                        <span>PRESS <kbd>/</kbd> SEARCH &nbsp;|&nbsp; <kbd>CTRL+K</kbd> COMMAND PALETTE</span>
+                    </div>
+                </div>
+                
+                <form id="omniSearchForm" action="https://www.google.com/search" method="GET" target="_blank" class="search-glow-bar spotlight-card">
+                    <i class="fa-solid fa-terminal search-icon" id="searchEngineIcon"></i>
+                    <input type="text" id="omniInput" name="q" placeholder="Initiate query protocol across Google..." autocomplete="off" autofocus>
+                    <div class="search-actions">
+                        <button type="button" class="clear-btn" id="clearSearch" title="Clear"><i class="fa-solid fa-xmark"></i></button>
+                        <span class="kbd-shortcut">↵ ENTER</span>
+                        <button type="submit" class="execute-btn">
+                            <span>LAUNCH</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Lightweight Daily Quote & Bible Verse Strip -->
+        <section class="daily-wisdom-strip" aria-label="Daily Quote and Scripture">
+            <div class="wisdom-card spotlight-card" id="quoteCard">
+                <div class="wisdom-header">
+                    <div class="wisdom-badge">
+                        <i class="fa-solid fa-quote-left"></i>
+                        <span>QUOTE OF THE DAY</span>
+                    </div>
+                    <div class="wisdom-actions">
+                        <span class="wisdom-seed" id="quoteSeedLabel">DAILY ROTATION</span>
+                        <button type="button" class="wisdom-icon-btn" id="copyQuoteBtn" title="Copy Quote"><i class="fa-regular fa-copy"></i></button>
+                        <button type="button" class="wisdom-icon-btn" id="nextQuoteBtn" title="Cycle Quote"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+                <blockquote class="wisdom-text" id="quoteText">"Waste no more time arguing about what a good man should be. Be one."</blockquote>
+                <div class="wisdom-footer">
+                    <span class="wisdom-author" id="quoteAuthor">— Marcus Aurelius // Meditations</span>
+                </div>
+            </div>
+
+            <div class="wisdom-card spotlight-card" id="verseCard">
+                <div class="wisdom-header">
+                    <div class="wisdom-badge verse-badge">
+                        <i class="fa-solid fa-book-bible"></i>
+                        <span>BIBLE VERSE OF THE DAY</span>
+                    </div>
+                    <div class="wisdom-actions">
+                        <span class="wisdom-ref" id="verseRef">PROVERBS 3:5-6</span>
+                        <button type="button" class="wisdom-icon-btn" id="copyVerseBtn" title="Copy Verse"><i class="fa-regular fa-copy"></i></button>
+                        <button type="button" class="wisdom-icon-btn" id="nextVerseBtn" title="Cycle Verse"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+                <blockquote class="wisdom-text" id="verseText">"Trust in the LORD with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths."</blockquote>
+                <div class="wisdom-footer">
+                    <span class="wisdom-author" id="verseTranslation">Scripture Telemetry // Daily Seed</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Category Filter Bar & Instant Link Search -->
+        <div class="deck-controls">
+            <div class="category-pills" id="categoryPills">
+                <button class="cat-pill active" data-cat="all"><i class="fa-solid fa-layer-group"></i> All <span id="link-count">0</span></button>
+                <button class="cat-pill" data-cat="ai"><i class="fa-solid fa-microchip"></i> AI</button>
+                <button class="cat-pill" data-cat="auto"><i class="fa-solid fa-truck-fast"></i> Auto &amp; Freight</button>
+                <button class="cat-pill" data-cat="commerce"><i class="fa-solid fa-bag-shopping"></i> Commerce</button>
+                <button class="cat-pill" data-cat="social"><i class="fa-solid fa-comments"></i> Social</button>
+                <button class="cat-pill" data-cat="finance"><i class="fa-solid fa-vault"></i> Finance</button>
+                <button class="cat-pill" data-cat="guam"><i class="fa-solid fa-location-dot"></i> Guam</button>
+                <button class="cat-pill" data-cat="news"><i class="fa-solid fa-newspaper"></i> News</button>
+                <button class="cat-pill" data-cat="tools"><i class="fa-solid fa-toolbox"></i> Cloud &amp; Tools</button>
+                <button class="cat-pill" data-cat="media"><i class="fa-solid fa-play"></i> Media</button>
+            </div>
+
+            <div class="filter-right-group">
+                <div class="filter-input-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="linkFilter" placeholder="Filter matrix nodes...">
+                </div>
+                <button class="action-btn highlight-btn" id="openAddNodeBtn" title="Add New Custom Link">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>ADD NODE</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Master Links Hub (Alphabetically Categorized & Sorted) -->
+        <section class="saas-card spotlight-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="title-icon-box"><i class="fa-solid fa-network-wired"></i></div>
+                    <div>
+                        <h3>Application Matrix</h3>
+                        <span class="card-subtitle">Verified Neural &amp; Web Endpoints (Right-click custom nodes to delete)</span>
+                    </div>
+                </div>
+                <div class="card-header-right">
+                    <button class="card-collapse-btn" data-target="linksSection" title="Collapse/Expand">
+                        <i class="fa-solid fa-chevron-up"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card-body collapsible" id="linksSection">
+                <div class="links-matrix-grouped" id="linksMatrix">
+
+                    <!-- Category: AI Systems & Models -->
+                    <div class="category-block" data-category="ai">
+                        <div class="category-header"><i class="fa-solid fa-microchip"></i> Artificial Intelligence <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://chatgpt.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=chatgpt.com&sz=64" alt=""><span>ChatGPT</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://claude.ai/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=claude.ai&sz=64" alt=""><span>Claude</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://gemini.google.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=google.com&sz=64" alt=""><span>Gemini</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://x.ai/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=x.ai&sz=64" alt=""><span>Grok</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://openrouter.ai/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=openrouter.ai&sz=64" alt=""><span>OpenRouter</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://suno.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=suno.com&sz=64" alt=""><span>Suno AI</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Automotive & Logistics -->
+                    <div class="category-block" data-category="auto">
+                        <div class="category-header"><i class="fa-solid fa-truck-fast"></i> Automotive &amp; Logistics <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.approvedforwarders.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=approvedforwarders.com&sz=64" alt=""><span>Approved Freight</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="http://beforward.co.jp/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=beforward.co.jp&sz=64" alt=""><span>Beforward Autoparts</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.carfromjapan.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=carfromjapan.com&sz=64" alt=""><span>CarFromJapan</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.megazip.net/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=megazip.net&sz=64" alt=""><span>MegaZip</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.rockauto.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=rockauto.com&sz=64" alt=""><span>RockAuto</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.tirerack.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=tirerack.com&sz=64" alt=""><span>TireRack</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.united.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=united.com&sz=64" alt=""><span>United Airlines</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.usps.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=usps.com&sz=64" alt=""><span>USPS Portal</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.xhorseshop.eu/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=xhorseshop.eu&sz=64" alt=""><span>xHorse Shop</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Commerce & Retail -->
+                    <div class="category-block" data-category="commerce">
+                        <div class="category-header"><i class="fa-solid fa-bag-shopping"></i> Commerce &amp; Retail <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.alibaba.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=alibaba.com&sz=64" alt=""><span>Alibaba</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.amazon.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=amazon.com&sz=64" alt=""><span>Amazon</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://micronesia.craigslist.org/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=craigslist.org&sz=64" alt=""><span>Craigslist</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.ebay.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=ebay.com&sz=64" alt=""><span>eBay</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.eyebuydirect.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=eyebuydirect.com&sz=64" alt=""><span>EyeBuyDirect</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.homedepot.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=homedepot.com&sz=64" alt=""><span>Home Depot</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.target.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=target.com&sz=64" alt=""><span>Target</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.temu.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=temu.com&sz=64" alt=""><span>Temu</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.walmart.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=walmart.com&sz=64" alt=""><span>Walmart</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Communication & Social -->
+                    <div class="category-block" data-category="social">
+                        <div class="category-header"><i class="fa-solid fa-comments"></i> Communication &amp; Social <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.facebook.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=facebook.com&sz=64" alt=""><span>Facebook</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.instagram.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=instagram.com&sz=64" alt=""><span>Instagram</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.kick.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=kick.com&sz=64" alt=""><span>Kick Live</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.reddit.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=reddit.com&sz=64" alt=""><span>Reddit</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.twitch.tv/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=twitch.tv&sz=64" alt=""><span>Twitch</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://web.whatsapp.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=whatsapp.com&sz=64" alt=""><span>WhatsApp</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://x.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=x.com&sz=64" alt=""><span>X (Twitter)</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Finance & Banking -->
+                    <div class="category-block" data-category="finance">
+                        <div class="category-header"><i class="fa-solid fa-vault"></i> Finance, Crypto &amp; Banking <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.bankofguam.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=bankofguam.com&sz=64" alt=""><span>Bank of Guam</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.boh.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=boh.com&sz=64" alt=""><span>Bank of Hawaii</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.binance.us/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=binance.us&sz=64" alt=""><span>Binance.US</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.citi.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=citi.com&sz=64" alt=""><span>Citi</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.coinbase.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=coinbase.com&sz=64" alt=""><span>Coinbase</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://dexscreener.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=dexscreener.com&sz=64" alt=""><span>DexScreener</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.discover.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=discover.com&sz=64" alt=""><span>Discover</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.fhb.com/en/personal" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=fhb.com&sz=64" alt=""><span>First Hawaiian Bank</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.interactivebrokers.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=interactivebrokers.com&sz=64" alt=""><span>IBKR</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.jup.ag/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=jup.ag&sz=64" alt=""><span>Jupiter DEX</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.kraken.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=kraken.com&sz=64" alt=""><span>Kraken</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.penfed.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=penfed.org&sz=64" alt=""><span>PenFed Credit</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.robinhood.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=robinhood.com&sz=64" alt=""><span>Robinhood</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.solana.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=solana.com&sz=64" alt=""><span>Solana</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.vanguard.com/logon?site=pi" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=vanguard.com&sz=64" alt=""><span>Vanguard</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Guam Regional & Utilities -->
+                    <div class="category-block" data-category="guam">
+                        <div class="category-header"><i class="fa-solid fa-location-dot"></i> Guam &amp; Real Estate <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.bensonguam.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=bensonguam.com&sz=64" alt=""><span>Benson Guam</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://my.flexmls.com/guamassociationofrealtors" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=flexmls.com&sz=64" alt=""><span>FlexMLS Guam</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.guampdn.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=guampdn.com&sz=64" alt=""><span>Guam PDN</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.guamphonebook.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=guamphonebook.com&sz=64" alt=""><span>Guam Phonebook</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://postguam.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=postguam.com&sz=64" alt=""><span>Guam Post</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.guamtax.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=guamtax.com&sz=64" alt=""><span>Guam Tax</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://epay.gta.net/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=gta.net&sz=64" alt=""><span>GTA Pay</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.kuam.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=kuam.com&sz=64" alt=""><span>KUAM News</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.myguamtax.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=myguamtax.com&sz=64" alt=""><span>MyGuamTax Portal</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.zillow.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=zillow.com&sz=64" alt=""><span>Zillow</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: News & Publications -->
+                    <div class="category-block" data-category="news">
+                        <div class="category-header"><i class="fa-solid fa-newspaper"></i> News &amp; Intelligence <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.barrons.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=barrons.com&sz=64" alt=""><span>Barrons</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.bbc.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=bbc.com&sz=64" alt=""><span>BBC News</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.cnn.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=cnn.com&sz=64" alt=""><span>CNN</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.cryptonews.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=cryptonews.com&sz=64" alt=""><span>CryptoNews</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.ft.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=ft.com&sz=64" alt=""><span>Financial Times</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.marketwatch.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=marketwatch.com&sz=64" alt=""><span>MarketWatch</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.popularmechanics.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=popularmechanics.com&sz=64" alt=""><span>Pop Mechanics</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.popsci.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=popsci.com&sz=64" alt=""><span>Popular Science</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://timesofindia.indiatimes.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=indiatimes.com&sz=64" alt=""><span>Times of India</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.wsj.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=wsj.com&sz=64" alt=""><span>Wall Street Journal</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.wired.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=wired.com&sz=64" alt=""><span>WIRED</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Productivity & Tools -->
+                    <div class="category-block" data-category="tools">
+                        <div class="category-header"><i class="fa-solid fa-toolbox"></i> Productivity &amp; Cloud Tools <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.blinkist.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=blinkist.com&sz=64" alt=""><span>Blinkist</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.canva.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=canva.com&sz=64" alt=""><span>Canva</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.dropbox.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=dropbox.com&sz=64" alt=""><span>Dropbox</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://mail.google.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=gmail.com&sz=64" alt=""><span>Gmail</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.godaddy.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=godaddy.com&sz=64" alt=""><span>GoDaddy</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://drive.google.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=drive.google.com&sz=64" alt=""><span>Google Drive</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.google.com/maps" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=maps.google.com&sz=64" alt=""><span>Google Maps</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://trends.google.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=trends.google.com&sz=64" alt=""><span>Google Trends</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://outlook.live.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=outlook.com&sz=64" alt=""><span>Hotmail / Outlook</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.freeconvert.com/mp4-converter/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=freeconvert.com&sz=64" alt=""><span>MP4 Converter</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.onedrive.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=onedrive.com&sz=64" alt=""><span>OneDrive</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.speedtest.net/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=speedtest.net&sz=64" alt=""><span>SpeedTest</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.starlink.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=starlink.com&sz=64" alt=""><span>Starlink</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Category: Media & Streaming -->
+                    <div class="category-block" data-category="media">
+                        <div class="category-header"><i class="fa-solid fa-play-pause"></i> Media &amp; Streaming <span class="cat-line"></span></div>
+                        <div class="category-grid">
+                            <a href="https://www.goojara.to/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=goojara.to&sz=64" alt=""><span>Goojara</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.imdb.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=imdb.com&sz=64" alt=""><span>IMDb</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://imgur.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=imgur.com&sz=64" alt=""><span>Imgur</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                            <a href="https://www.windy.com/" class="saas-tile spotlight-card" target="_blank"><img class="tile-icon" src="https://www.google.com/s2/favicons?domain=windy.com&sz=64" alt=""><span>Windy Radar</span><i class="fa-solid fa-arrow-up-right-from-square launch-arrow"></i></a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Multi-Module Deck -->
+        <div class="dashboard-grid">
+            <div class="left-column-stack">
+                <!-- 1. LIVE MARKET OVERVIEW -->
+                <section class="saas-card spotlight-card">
+                    <div class="card-header chart-card-header">
+                        <div class="card-title">
+                            <div class="title-icon-box"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                            <div>
+                                <h3>LIVE MARKET OVERVIEW</h3>
+                                <span class="card-subtitle">Interactive ticker feed &amp; technical overview</span>
+                            </div>
+                        </div>
+
+                        <div class="chart-controls-wrap">
+                            <div class="ticker-pills" id="tickerPills">
+                                <button type="button" class="ticker-pill active" data-symbol="NASDAQ:NVDA">NVDA</button>
+                                <button type="button" class="ticker-pill" data-symbol="TVC:GOLD">GOLD</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:AMZN">AMZN</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:TSLA">TSLA</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:SPCX">SPCX</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:MSFT">MSFT</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:TSM">TSMC</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:SMCI">SMCI</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:AMD">AMD</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:DELL">DELL</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:RKLB">RKLB</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:ASTS">ASTS</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:SNDK">SNDK</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:PEP">PEP</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:KO">KO</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:MS">MS</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:HSBC">HSBC</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:MO">MO</button>
+                                <button type="button" class="ticker-pill" data-symbol="NYSE:BOH">BOH</button>
+                                <button type="button" class="ticker-pill" data-symbol="NASDAQ:FHB">FHB</button>
+                                <button type="button" class="ticker-pill" data-symbol="AMEX:SPY">SPY</button>
+                                <button type="button" class="ticker-pill" data-symbol="BINANCE:BTCUSDT">BTC</button>
+                                <button type="button" class="ticker-pill" data-symbol="BINANCE:SOLUSDT">SOL</button>
+                            </div>
+
+                            <div class="study-toggles">
+                                <button type="button" class="study-pill" id="toggleQuadView" title="Toggle 2x2 Quad Split-Screen Matrix">
+                                    <i class="fa-solid fa-border-all"></i> 2x2 QUAD
+                                </button>
+                                <button type="button" class="study-pill" id="toggleMACD" title="Toggle MACD Oscillator">
+                                    <i class="fa-solid fa-wave-square"></i> MACD
+                                </button>
+                                <button type="button" class="study-pill" id="toggleVMA" title="Toggle Volume Weighted Moving Average (VMA)">
+                                    <i class="fa-solid fa-chart-area"></i> VMA
+                                </button>
+                                <button class="card-collapse-btn" data-target="tickerSection" title="Collapse/Expand">
+                                    <i class="fa-solid fa-chevron-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body collapsible" id="tickerSection">
+                        <div id="tv_advanced_chart" class="tv-advanced-container"></div>
+                    </div>
+                </section>
+
+                <!-- 2. FINVIZ-STYLE MARKET HEATMAP -->
+                <section class="saas-card spotlight-card">
+                    <div class="card-header chart-card-header">
+                        <div class="card-title">
+                            <div class="title-icon-box"><i class="fa-solid fa-table-cells-large"></i></div>
+                            <div>
+                                <h3>FINVIZ MARKET HEATMAP</h3>
+                                <span class="card-subtitle">Sector-grouped treemap (Size = Market Cap, Color = % Change • Click tile to load chart)</span>
+                            </div>
+                        </div>
+                        <div class="chart-controls-wrap">
+                            <div class="ticker-pills" id="heatmapSectorPills">
+                                <button type="button" class="ticker-pill active" data-sector="ALL">ALL</button>
+                                <button type="button" class="ticker-pill" data-sector="TECH">TECH &amp; AI</button>
+                                <button type="button" class="ticker-pill" data-sector="FINANCE">FINANCE</button>
+                                <button type="button" class="ticker-pill" data-sector="CONSUMER">CONSUMER</button>
+                                <button type="button" class="ticker-pill" data-sector="IND_ENERGY">IND &amp; ENERGY</button>
+                                <button type="button" class="ticker-pill" data-sector="CRYPTO">CRYPTO</button>
+                            </div>
+                            <div class="study-toggles">
+                                <select id="heatmapTimeframe" class="mini-hud-select" title="Performance Timeframe">
+                                    <option value="1d">1D CHG %</option>
+                                    <option value="1w">1W CHG %</option>
+                                    <option value="ytd">YTD CHG %</option>
+                                </select>
+                                <button type="button" class="study-pill" id="refreshHeatmapBtn" title="Refresh Live Quotes / Simulate Tick">
+                                    <i class="fa-solid fa-arrows-rotate"></i> SYNC
+                                </button>
+                                <button class="card-collapse-btn" data-target="heatmapSection" title="Collapse/Expand">
+                                    <i class="fa-solid fa-chevron-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body collapsible" id="heatmapSection">
+                        <div class="finviz-map-wrap">
+                            <div id="finvizTreemap" class="finviz-treemap"></div>
+                            <div id="heatmapTooltip" class="heatmap-tooltip"></div>
+                        </div>
+                        <div class="heatmap-legend-bar">
+                            <span class="hm-source-label" id="heatmapStatusText"><i class="fa-solid fa-circle-check"></i> LIVE MARKET CAP WEIGHTED TREEMAP</span>
+                            <div class="hm-scale">
+                                <span class="hm-swatch" style="background:#dc2626">-3%+</span>
+                                <span class="hm-swatch" style="background:#991b1b">-2%</span>
+                                <span class="hm-swatch" style="background:#581c24">-1%</span>
+                                <span class="hm-swatch" style="background:#1e293b">0%</span>
+                                <span class="hm-swatch" style="background:#14532d">+1%</span>
+                                <span class="hm-swatch" style="background:#15803d">+2%</span>
+                                <span class="hm-swatch" style="background:#16a34a">+3%+</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. TOP HEADLINES (WORLD + FINANCIAL INTEL) -->
+                <section class="saas-card spotlight-card" id="headlinesCardAnchor">
+                    <div class="card-header chart-card-header">
+                        <div class="card-title">
+                            <div class="title-icon-box"><i class="fa-solid fa-globe"></i></div>
+                            <div>
+                                <h3>TOP HEADLINES // WORLD &amp; MARKETS</h3>
+                                <span class="card-subtitle" id="headlinesSubStatus">Top 20 Live Financial &amp; Global Intelligence Stream (Synced to Bottom Ticker)</span>
+                            </div>
+                        </div>
+                        <div class="chart-controls-wrap">
+                            <div class="ticker-pills" id="headlineFilterPills">
+                                <button type="button" class="ticker-pill active" data-hcat="all">ALL (20)</button>
+                                <button type="button" class="ticker-pill" data-hcat="FINANCE">MARKETS &amp; FIN</button>
+                                <button type="button" class="ticker-pill" data-hcat="WORLD">WORLD NEWS</button>
+                            </div>
+                            <div class="study-toggles">
+                                <button type="button" class="study-pill" id="newsPopoutBtn" title="Pop Out Top News into Resizable Floating Window">
+                                    <i class="fa-solid fa-up-right-from-square"></i> POP OUT
+                                </button>
+                                <button type="button" class="study-pill" id="refreshHeadlinesBtn" title="Refresh Live Headlines">
+                                    <i class="fa-solid fa-rotate"></i> REFRESH
+                                </button>
+                                <button class="card-collapse-btn" data-target="headlinesSection" title="Collapse/Expand">
+                                    <i class="fa-solid fa-chevron-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body collapsible" id="headlinesSection">
+                        <div class="news-popped-banner" id="headlinesPoppedPlaceholder">
+                            <div class="news-popped-info">
+                                <i class="fa-solid fa-window-restore"></i>
+                                <span>Top Headlines is currently popped out in a resizable floating window.</span>
+                            </div>
+                            <button type="button" class="action-btn-mini highlight-mini" id="newsRestoreFromHudBtn">
+                                <i class="fa-solid fa-compress"></i> DOCK BACK
+                            </button>
+                        </div>
+                        <div class="headlines-grid" id="headlinesList"></div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="right-column-stack">
+                <!-- SURVEILLANCE UPLINKS (ENHANCED YOUTUBE CONFIG) -->
+                <section class="saas-card spotlight-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <div class="title-icon-box"><i class="fa-solid fa-satellite-dish"></i></div>
+                            <div>
+                                <h3>Surveillance Uplinks</h3>
+                                <span class="card-subtitle" id="surveillanceSubtitle">Click to Launch Cinema, Inline Play, or 2x2 CCTV Wall</span>
+                            </div>
+                        </div>
+                        <div class="surveillance-header-controls">
+                            <select id="surveillanceBankSelect" class="mini-hud-select" title="Switch Surveillance Feed Bank">
+                                <option value="tactical">BANK: TACTICAL DEFAULT</option>
+                                <option value="news">BANK: GLOBAL NEWS LIVE</option>
+                                <option value="orbital">BANK: ORBITAL &amp; WORLD</option>
+                                <option value="cyber">BANK: CYBER &amp; SYNTH</option>
+                                <option value="custom">BANK: CUSTOM SAVED</option>
+                            </select>
+                            <button type="button" class="action-btn-mini" id="toggleLiveWallBtn" title="Toggle 2x2 Live Inline CCTV Stream Wall">
+                                <i class="fa-solid fa-table-cells"></i> LIVE 2x2
+                            </button>
+                            <button type="button" class="action-btn-mini" id="toggleCamConfigBtn" title="Configure Custom YouTube Streams">
+                                <i class="fa-solid fa-gear"></i> CONFIG
+                            </button>
+                            <button class="card-collapse-btn" data-target="videoSection">
+                                <i class="fa-solid fa-chevron-up"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body collapsible" id="videoSection">
+                        <!-- Custom YouTube Uplink Configuration Drawer -->
+                        <div class="cam-config-drawer" id="camConfigDrawer" style="display: none;">
+                            <div class="cam-config-header">
+                                <span><i class="fa-solid fa-sliders"></i> CONFIGURE YOUTUBE UPLINKS (URL OR 11-CHAR VIDEO ID)</span>
+                                <div style="display:flex; gap:6px;">
+                                    <button type="button" class="action-btn-mini" id="resetCamsBtn">RESET DEFAULTS</button>
+                                    <button type="button" class="action-btn-mini highlight-mini" id="saveCamsBtn">SAVE FEEDS</button>
+                                </div>
+                            </div>
+                            <div class="cam-config-rows" id="camConfigRows"></div>
+                            <div class="cam-config-options">
+                                <label><input type="checkbox" id="camOptAutoplay" checked> Autoplay</label>
+                                <label><input type="checkbox" id="camOptMute"> Start Muted</label>
+                                <label><input type="checkbox" id="camOptLoop" checked> Loop Playback</label>
+                                <label><input type="checkbox" id="camOptInline"> Play Inline on Click</label>
+                            </div>
+                        </div>
+
+                        <div class="video-grid-modern" id="surveillanceGrid">
+                            <div class="video-card" data-cam-idx="0" data-vid="elrnAl6ygeM" data-title="Stream Feed // Alpha">
+                                <div class="video-thumb-wrap">
+                                    <img src="https://img.youtube.com/vi/elrnAl6ygeM/hqdefault.jpg" alt="Feed 01">
+                                    <div class="play-overlay"><i class="fa-solid fa-expand"></i></div>
+                                    <span class="video-badge"><span class="rec-dot"></span> CAM 01</span>
+                                </div>
+                                <div class="video-info">
+                                    <span class="video-title">Stream Feed // Alpha</span>
+                                    <div class="video-mini-actions">
+                                        <button type="button" class="vid-mini-btn" data-action="inline" title="Play Inline"><i class="fa-solid fa-play"></i></button>
+                                        <button type="button" class="vid-mini-btn" data-action="cinema" title="Pop-Out Cinema"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button>
+                                        <a href="https://www.youtube.com/watch?v=elrnAl6ygeM" target="_blank" class="vid-mini-btn" title="Open on YouTube" onclick="event.stopPropagation()"><i class="fa-brands fa-youtube"></i></a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CHRONO & SCHEDULE COMMAND SUMMARY WIDGET (WITH DUE-TODAY FLASHING BULLETIN) -->
+                <section class="saas-card spotlight-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <div class="title-icon-box"><i class="fa-solid fa-calendar-check"></i></div>
+                            <div>
+                                <h3>Chrono &amp; Tactical Schedule</h3>
+                                <span class="card-subtitle" id="scheduleCardSubtitle">Appointments, Reminders &amp; Casio Chrono</span>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <button type="button" class="action-btn-mini highlight-mini" id="openChronoQuickBtn"><i class="fa-solid fa-stopwatch"></i> CHRONO</button>
+                            <button type="button" class="action-btn-mini highlight-mini" id="openCalQuickBtn"><i class="fa-solid fa-calendar-days"></i> CALENDAR</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Flashing Due Today Bulletin (Mirrored here & inside Calendar Panel) -->
+                        <div id="dashboardDueBulletin" class="due-bulletin-container"></div>
+                        <div id="upcomingEventsMiniList" class="upcoming-mini-list"></div>
+                    </div>
+                </section>
+
+                <!-- Persistent Quick-Notes Scratchpad -->
+                <section class="saas-card spotlight-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <div class="title-icon-box"><i class="fa-solid fa-terminal"></i></div>
+                            <div>
+                                <h3>Quick Scratchpad</h3>
+                                <span class="card-subtitle" id="saveStatus">Auto-Saved to Local Memory</span>
+                            </div>
+                        </div>
+                        <button class="action-btn-mini" id="clearNotesBtn" title="Clear Scratchpad">CLEAR</button>
+                    </div>
+                    <div class="card-body">
+                        <textarea id="quickNotes" class="terminal-textarea" placeholder="// Type quick notes, part numbers, stock tickers, or reminders here... Automatically saved in browser memory."></textarea>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- =====================================================
+         FLOATING HOLOGRAPHIC POP-OUT WINDOWS (DRAGGABLE)
+         ===================================================== -->
+
+    <!-- 1. UPGRADED SONIC SYNTHESIZER & TACTILE WORKSTATION v5 -->
+    <div class="holo-window" id="winSynth" style="top: 75px; right: 35px; width: 520px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-sliders"></i> SONIC SYNTHESIS WORKSTATION v5.0</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button" class="action-btn-mini" id="synthVisModeBtn" title="Switch Visualizer Mode">SCOPE + FFT</button>
+                <button class="holo-close" data-close="winSynth"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body synth-workstation-body">
+            <div class="synth-vis-wrap">
+                <canvas id="fullVisualizer" width="480" height="84" class="synth-canvas"></canvas>
+                <div class="synth-vis-hud">
+                    <span id="synthActivePatchName">PATCH: CYBER SAW LEAD</span>
+                    <span id="synthActiveFreqHud">440.0 Hz // POLY-SYNTH</span>
+                </div>
+            </div>
+
+            <!-- Ambient Loop / Sequencer Generators -->
+            <div class="synth-section-label">AMBIENT &amp; SEQUENCER LOOPS</div>
+            <div class="synth-mode-grid synth-mode-grid-8">
+                <button class="synth-mode-btn active" data-mode="off">
+                    <i class="fa-solid fa-power-off"></i>
+                    <span>STANDBY</span>
+                    <small>Manual Keys</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="zen">
+                    <i class="fa-solid fa-spa"></i>
+                    <span>ZEN GARDEN</span>
+                    <small>Singing Bowls</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="neural">
+                    <i class="fa-solid fa-brain"></i>
+                    <span>NEURAL 40Hz</span>
+                    <small>Focus Pulse</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="edm">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>CYBER EDM</span>
+                    <small>303 Acid Seq</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="synthwave">
+                    <i class="fa-solid fa-sun"></i>
+                    <span>OUTRUN 84</span>
+                    <small>Retro Arp</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="chiptune">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span>8-BIT CHIP</span>
+                    <small>NES Pulse</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="darksynth">
+                    <i class="fa-solid fa-fire"></i>
+                    <span>DARKSYNTH</span>
+                    <small>Reese + Bass</small>
+                </button>
+                <button class="synth-mode-btn" data-mode="subspace">
+                    <i class="fa-solid fa-satellite"></i>
+                    <span>SUBSPACE</span>
+                    <small>Deep Drone</small>
+                </button>
+            </div>
+
+            <!-- Sound Categories & Presets -->
+            <div class="synth-section-label">INSTRUMENT CATEGORIES &amp; PRESET LIBRARY</div>
+            <div class="synth-cat-tabs" id="synthCatTabs">
+                <button type="button" class="synth-cat-btn active" data-scat="lead">LEAD</button>
+                <button type="button" class="synth-cat-btn" data-scat="bass">BASS</button>
+                <button type="button" class="synth-cat-btn" data-scat="pad">PAD</button>
+                <button type="button" class="synth-cat-btn" data-scat="chiptune">CHIPTUNE</button>
+                <button type="button" class="synth-cat-btn" data-scat="perc">PERC</button>
+                <button type="button" class="synth-cat-btn" data-scat="fx">FX</button>
+            </div>
+            <div class="synth-preset-pills" id="synthPresetList"></div>
+
+            <!-- Dual Oscillators, Filter, Envelope & Modulation -->
+            <div class="synth-params-grid">
+                <div class="synth-param-box">
+                    <div class="param-box-title">OSCILLATORS</div>
+                    <div class="param-mini-row">
+                        <label>OSC 1</label>
+                        <select id="synthOsc1Type">
+                            <option value="sawtooth">Sawtooth</option>
+                            <option value="square">Square</option>
+                            <option value="triangle">Triangle</option>
+                            <option value="sine">Sine</option>
+                        </select>
+                    </div>
+                    <div class="param-mini-row">
+                        <label>OSC 2</label>
+                        <select id="synthOsc2Type">
+                            <option value="square">Square</option>
+                            <option value="sawtooth">Sawtooth</option>
+                            <option value="triangle">Triangle</option>
+                            <option value="sine">Sine</option>
+                        </select>
+                    </div>
+                    <div class="param-mini-row">
+                        <label>DETUNE</label>
+                        <input type="range" id="synthDetune" min="0" max="60" value="14">
+                    </div>
+                    <div class="param-mini-row">
+                        <label>SUB MIX</label>
+                        <input type="range" id="synthSubMix" min="0" max="100" value="35">
+                    </div>
+                </div>
+
+                <div class="synth-param-box">
+                    <div class="param-box-title">FILTER &amp; MOD</div>
+                    <div class="param-mini-row">
+                        <label>TYPE</label>
+                        <select id="synthFilterType">
+                            <option value="lowpass">Lowpass</option>
+                            <option value="bandpass">Bandpass</option>
+                            <option value="highpass">Highpass</option>
+                        </select>
+                    </div>
+                    <div class="param-mini-row">
+                        <label>RESO (Q)</label>
+                        <input type="range" id="synthResonance" min="1" max="18" step="0.5" value="3.5">
+                    </div>
+                    <div class="param-mini-row">
+                        <label>LFO HZ</label>
+                        <input type="range" id="synthLfoRate" min="0" max="16" step="0.5" value="2">
+                    </div>
+                    <div class="param-mini-row">
+                        <label>ECHO</label>
+                        <input type="range" id="synthDelayMix" min="0" max="65" value="22">
+                    </div>
+                </div>
+
+                <div class="synth-param-box">
+                    <div class="param-box-title">ADSR ENVELOPE</div>
+                    <div class="param-mini-row">
+                        <label>ATK</label>
+                        <input type="range" id="synthAttack" min="5" max="800" value="15">
+                    </div>
+                    <div class="param-mini-row">
+                        <label>DEC</label>
+                        <input type="range" id="synthDecay" min="30" max="1000" value="220">
+                    </div>
+                    <div class="param-mini-row">
+                        <label>SUS</label>
+                        <input type="range" id="synthSustain" min="5" max="100" value="60">
+                    </div>
+                    <div class="param-mini-row">
+                        <label>REL</label>
+                        <input type="range" id="synthRelease" min="30" max="1800" value="320">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Master Sliders -->
+            <div class="synth-sliders-stack">
+                <div class="synth-slider-row">
+                    <span>MASTER GAIN</span>
+                    <input type="range" id="synthVolume" min="0" max="100" value="45">
+                    <span id="synthVolVal">45%</span>
+                </div>
+                <div class="synth-slider-row">
+                    <span>TEMPO (BPM)</span>
+                    <input type="range" id="synthBpm" min="60" max="170" value="124">
+                    <span id="synthBpmVal">124</span>
+                </div>
+                <div class="synth-slider-row">
+                    <span>FILTER CUTOFF</span>
+                    <input type="range" id="synthCutoff" min="120" max="7000" value="1800">
+                    <span id="synthCutoffVal">1.8kHz</span>
+                </div>
+            </div>
+
+            <!-- Playable Tactile Cyber Keyboard + Drum/FX Trigger Pads -->
+            <div class="synth-keyboard-header">
+                <span>PLAYABLE KEYBOARD (KEYS: A W S E D F T G Y H U J K)</span>
+                <div class="synth-oct-controls">
+                    <button type="button" class="action-btn-mini" id="synthOctDown">OCT −</button>
+                    <span id="synthOctLabel">OCT 0</span>
+                    <button type="button" class="action-btn-mini" id="synthOctUp">OCT +</button>
+                    <button type="button" class="action-btn-mini" id="synthHoldToggle">ARP OFF</button>
+                </div>
+            </div>
+            <div class="synth-piano-keys" id="synthPianoKeys">
+                <button type="button" class="piano-key white-key" data-note="261.63" data-key="A"><span>C</span><small>A</small></button>
+                <button type="button" class="piano-key black-key" data-note="277.18" data-key="W"><small>W</small></button>
+                <button type="button" class="piano-key white-key" data-note="293.66" data-key="S"><span>D</span><small>S</small></button>
+                <button type="button" class="piano-key black-key" data-note="311.13" data-key="E"><small>E</small></button>
+                <button type="button" class="piano-key white-key" data-note="329.63" data-key="D"><span>E</span><small>D</small></button>
+                <button type="button" class="piano-key white-key" data-note="349.23" data-key="F"><span>F</span><small>F</small></button>
+                <button type="button" class="piano-key black-key" data-note="369.99" data-key="T"><small>T</small></button>
+                <button type="button" class="piano-key white-key" data-note="392.00" data-key="G"><span>G</span><small>G</small></button>
+                <button type="button" class="piano-key black-key" data-note="415.30" data-key="Y"><small>Y</small></button>
+                <button type="button" class="piano-key white-key" data-note="440.00" data-key="H"><span>A</span><small>H</small></button>
+                <button type="button" class="piano-key black-key" data-note="466.16" data-key="U"><small>U</small></button>
+                <button type="button" class="piano-key white-key" data-note="493.88" data-key="J"><span>B</span><small>J</small></button>
+                <button type="button" class="piano-key white-key" data-note="523.25" data-key="K"><span>C5</span><small>K</small></button>
+            </div>
+            <div class="synth-drum-pads">
+                <button type="button" class="drum-pad-btn" data-drum="kick"><i class="fa-solid fa-circle-dot"></i> 808 KICK</button>
+                <button type="button" class="drum-pad-btn" data-drum="snare"><i class="fa-solid fa-burst"></i> SNARE</button>
+                <button type="button" class="drum-pad-btn" data-drum="hihat"><i class="fa-solid fa-Compact-disc"></i> HI-HAT</button>
+                <button type="button" class="drum-pad-btn" data-drum="laser"><i class="fa-solid fa-wand-magic-sparkles"></i> LASER FX</button>
+                <button type="button" class="drum-pad-btn" data-drum="subdrop"><i class="fa-solid fa-bomb"></i> SUB DROP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. GUAM LIVE WEATHER & TYPHOON RADAR POP-OUT -->
+    <div class="holo-window" id="winRadar" style="top: 120px; left: 60px; width: 500px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-satellite"></i> GUAM SATELLITE RADAR // AGAT SECTOR</div>
+            <button class="holo-close" data-close="winRadar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="holo-body" style="padding: 0; height: 340px;">
+            <iframe width="100%" height="100%" src="https://embed.windy.com/embed2.html?lat=13.388&lon=144.658&detailLat=13.388&detailLon=144.658&width=500&height=340&zoom=9&level=surface&overlay=wind&product=ecmwf&menu=&message=&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0F&radarRange=-1" frameborder="0"></iframe>
+        </div>
+    </div>
+
+    <!-- 3. UNIFIED COMMAND CALCULATOR (DMM/SCI + MORTGAGE 3400 + UNIT CONVERTER + PROGRAMMER) -->
+    <div class="holo-window ucalc-window" id="winCalc" style="top: 82px; left: 360px; width: 470px;">
+        <div class="holo-header dmm-header">
+            <div class="holo-title"><i class="fa-solid fa-calculator"></i> UNIFIED COMMAND CALCULATOR // MULTI-MODE</div>
+            <button class="holo-close" data-close="winCalc"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="holo-body ucalc-body">
+            <!-- Unified Mode Switch Tabs -->
+            <div class="ucalc-mode-bar" id="ucalcModeBar">
+                <button type="button" class="ucalc-mode-btn active" data-cmode="dmm">
+                    <i class="fa-solid fa-gauge-high"></i> DMM / SCI
+                </button>
+                <button type="button" class="ucalc-mode-btn" data-cmode="mortgage">
+                    <i class="fa-solid fa-house-laptop"></i> MORTGAGE 3400
+                </button>
+                <button type="button" class="ucalc-mode-btn" data-cmode="converter">
+                    <i class="fa-solid fa-wrench"></i> UNITS
+                </button>
+                <button type="button" class="ucalc-mode-btn" data-cmode="prog">
+                    <i class="fa-solid fa-microchip"></i> PROG / HEX
+                </button>
+            </div>
+
+            <!-- MODE 1: FLUKE-OS DMM-8846A SCOPE MULTIMETER & SCIENTIFIC -->
+            <div class="ucalc-panel active" id="ucalcPanelDmm">
+                <div class="dmm-bezel">
+                    <div class="dmm-status-row">
+                        <span class="dmm-annunciator active" id="dmmIndAuto">AUTO</span>
+                        <span class="dmm-annunciator active" id="dmmIndMode">DC MATH</span>
+                        <span class="dmm-annunciator" id="dmmIndHold">HOLD</span>
+                        <span class="dmm-annunciator" id="dmmIndRel">REL Δ</span>
+                        <span class="dmm-annunciator" id="dmmIndMem">MEM</span>
+                        <span class="dmm-annunciator" id="dmmIndEng">ENG</span>
+                    </div>
+
+                    <div class="dmm-main-lcd-grid">
+                        <div class="dmm-readout-col">
+                            <div class="dmm-expr-line" id="dmmExprLine">READY // PROBE NOMINAL</div>
+                            <div class="calc-screen-wrap dmm-screen-wrap">
+                                <input type="text" id="calcInput" class="calc-screen dmm-lcd-digits" placeholder="0" readonly>
+                                <span class="dmm-unit-tag" id="dmmUnitTag">VAL</span>
+                            </div>
+                        </div>
+                        <div class="dmm-scope-col">
+                            <canvas id="dmmScopeCanvas" width="110" height="54"></canvas>
+                            <span class="dmm-scope-label" id="dmmScopeInfo">CH1: 1kHz</span>
+                        </div>
+                    </div>
+
+                    <div class="dmm-bargraph-wrap">
+                        <div class="dmm-bargraph-labels">
+                            <span>0</span><span>10</span><span>50</span><span>100</span><span>500</span><span>1k</span><span id="dmmScaleMax">MAX</span>
+                        </div>
+                        <div class="dmm-bargraph-track" id="dmmBarTrack"></div>
+                    </div>
+                </div>
+
+                <div class="dmm-func-row">
+                    <button type="button" class="dmm-func-btn" id="dmmHoldBtn" title="Freeze Display Value">HOLD</button>
+                    <button type="button" class="dmm-func-btn" id="dmmRelBtn" title="Relative Delta Against Reference">REL Δ</button>
+                    <button type="button" class="dmm-func-btn" id="dmmEngBtn" title="Engineering / Sci Format">ENG</button>
+                    <button type="button" class="dmm-func-btn" id="dmmScopeWaveBtn" title="Cycle Scope Signal Mode">WAVE</button>
+                    <button type="button" class="dmm-func-btn" data-mact="MC">MC</button>
+                    <button type="button" class="dmm-func-btn" data-mact="MR">MR</button>
+                    <button type="button" class="dmm-func-btn" data-mact="M+">M+</button>
+                    <button type="button" class="dmm-func-btn" data-mact="M-">M−</button>
+                </div>
+
+                <div class="calc-grid dmm-keypad">
+                    <button class="calc-btn sci" data-val="sqrt">√x</button>
+                    <button class="calc-btn sci" data-val="sq">x²</button>
+                    <button class="calc-btn sci" data-val="inv">1/x</button>
+                    <button class="calc-btn sci" data-val="%">%</button>
+
+                    <button class="calc-btn op dmm-clr" data-val="C">CLR</button>
+                    <button class="calc-btn op" data-val="(">(</button>
+                    <button class="calc-btn op" data-val=")">)</button>
+                    <button class="calc-btn op" data-val="/">÷</button>
+
+                    <button class="calc-btn" data-val="7">7</button>
+                    <button class="calc-btn" data-val="8">8</button>
+                    <button class="calc-btn" data-val="9">9</button>
+                    <button class="calc-btn op" data-val="*">×</button>
+
+                    <button class="calc-btn" data-val="4">4</button>
+                    <button class="calc-btn" data-val="5">5</button>
+                    <button class="calc-btn" data-val="6">6</button>
+                    <button class="calc-btn op" data-val="-">−</button>
+
+                    <button class="calc-btn" data-val="1">1</button>
+                    <button class="calc-btn" data-val="2">2</button>
+                    <button class="calc-btn" data-val="3">3</button>
+                    <button class="calc-btn op" data-val="+">+</button>
+
+                    <button class="calc-btn sci" data-val="neg">±</button>
+                    <button class="calc-btn" data-val="0">0</button>
+                    <button class="calc-btn" data-val=".">.</button>
+                    <button class="calc-btn eq" data-val="=">EXE =</button>
+                </div>
+            </div>
+
+            <!-- MODE 2: POCKET REAL ESTATE MASTER v2.0 MODEL 3400 MORTGAGE -->
+            <div class="ucalc-panel" id="ucalcPanelMortgage">
+                <div class="mort-lcd-bezel">
+                    <div class="mort-lcd-top">
+                        <span class="mort-reg-indicator" id="mortActiveLabel">MODEL 3400 READY</span>
+                        <div class="mort-mem-badges">
+                            <span id="mortMemIntBadge" title="Persistent Interest Rate Memory">M-INT: 6.50%</span>
+                            <span id="mortMemTermBadge" title="Persistent Term Memory">M-TERM: 30Y</span>
+                        </div>
+                    </div>
+                    <div class="mort-lcd-main">
+                        <span class="mort-expr-preview" id="mortExprPreview"></span>
+                        <input type="text" id="mortDisplay" class="mort-lcd-input" value="0.00" readonly>
+                    </div>
+                    <div class="mort-lcd-sub" id="mortSummaryLine">
+                        P&amp;I: $2,212.24/mo &nbsp;|&nbsp; INT-ONLY: $1,895.83/mo
+                    </div>
+                </div>
+
+                <div class="mort-tabs">
+                    <button type="button" class="mort-tab active" data-mtab="solver"><i class="fa-solid fa-calculator"></i> 3400 SOLVER &amp; MATH</button>
+                    <button type="button" class="mort-tab" data-mtab="amort"><i class="fa-solid fa-table-list"></i> AMORTIZATION</button>
+                    <button type="button" class="mort-tab" data-mtab="dates"><i class="fa-solid fa-calendar-day"></i> DATE MATH</button>
+                </div>
+
+                <div class="mort-tab-panel active" id="mortPanelSolver">
+                    <div class="mort-freq-bar">
+                        <label>PAYMENT FREQUENCY:</label>
+                        <select id="mortFreqSelect">
+                            <option value="12">Monthly (12 / yr)</option>
+                            <option value="4">Quarterly (4 / yr)</option>
+                            <option value="26">Bi-Weekly (26 / yr)</option>
+                            <option value="2">Semi-Annual (2 / yr)</option>
+                            <option value="1">Annual (1 / yr)</option>
+                        </select>
+                        <label class="mort-io-toggle">
+                            <input type="checkbox" id="mortInterestOnlyCheck">
+                            <span>INT-ONLY MODE</span>
+                        </label>
+                    </div>
+
+                    <div class="mort-inputs-grid">
+                        <div class="mort-field-row">
+                            <label>LOAN AMOUNT ($)</label>
+                            <input type="number" id="mortLoanInput" value="350000" step="1000">
+                            <button type="button" class="mort-solve-btn" data-solve="loan" title="Solve for Loan Amount">SOLVE LOAN</button>
+                        </div>
+                        <div class="mort-field-row">
+                            <label>INTEREST RATE (%)</label>
+                            <input type="number" id="mortRateInput" value="6.5" step="0.05">
+                            <button type="button" class="mort-solve-btn" data-solve="rate" title="Solve for Annual Interest Rate">SOLVE INT</button>
+                        </div>
+                        <div class="mort-field-row">
+                            <label>TERM (YEARS)</label>
+                            <input type="number" id="mortTermInput" value="30" step="1">
+                            <button type="button" class="mort-solve-btn" data-solve="term" title="Solve for Term in Years">SOLVE TERM</button>
+                        </div>
+                        <div class="mort-field-row">
+                            <label>PAYMENT (P&amp;I $)</label>
+                            <input type="number" id="mortPmtInput" value="2212.24" step="10">
+                            <button type="button" class="mort-solve-btn highlight" data-solve="pmt" title="Solve for Periodic Payment">SOLVE PMT</button>
+                        </div>
+                        <div class="mort-field-row">
+                            <label>FUTURE VALUE ($)</label>
+                            <input type="number" id="mortFvInput" value="0" step="1000">
+                            <button type="button" class="mort-solve-btn" data-solve="fv" title="Solve for Future Value / Balloon Balance">SOLVE FV</button>
+                        </div>
+                    </div>
+
+                    <div class="mort-3400-tvm-row">
+                        <button type="button" class="m3400-tvm-key" data-tvm="loan" title="Store Display into Loan Amt or Solve Loan Amt">LOAN AMT</button>
+                        <button type="button" class="m3400-tvm-key" data-tvm="term" title="Store Display into Term or Solve Term">TERM</button>
+                        <button type="button" class="m3400-tvm-key" data-tvm="rate" title="Store Display into Interest or Solve Interest">INT</button>
+                        <button type="button" class="m3400-tvm-key" data-tvm="pmt" title="Store Display into Payment or Solve Payment">PMT</button>
+                        <button type="button" class="m3400-tvm-key" data-tvm="io" title="Compute Interest-Only Payment">INT ONLY</button>
+                        <button type="button" class="m3400-tvm-key" data-tvm="fv" title="Store Display into FV or Solve FV">FV</button>
+                    </div>
+
+                    <div class="mort-math-keypad">
+                        <button type="button" class="mmath-btn op" data-mkey="C">CLR</button>
+                        <button type="button" class="mmath-btn op" data-mkey="RCL">RCL M</button>
+                        <button type="button" class="mmath-btn op" data-mkey="%">%</button>
+                        <button type="button" class="mmath-btn op" data-mkey="/">÷</button>
+
+                        <button type="button" class="mmath-btn" data-mkey="7">7</button>
+                        <button type="button" class="mmath-btn" data-mkey="8">8</button>
+                        <button type="button" class="mmath-btn" data-mkey="9">9</button>
+                        <button type="button" class="mmath-btn op" data-mkey="*">×</button>
+
+                        <button type="button" class="mmath-btn" data-mkey="4">4</button>
+                        <button type="button" class="mmath-btn" data-mkey="5">5</button>
+                        <button type="button" class="mmath-btn" data-mkey="6">6</button>
+                        <button type="button" class="mmath-btn op" data-mkey="-">−</button>
+
+                        <button type="button" class="mmath-btn" data-mkey="1">1</button>
+                        <button type="button" class="mmath-btn" data-mkey="2">2</button>
+                        <button type="button" class="mmath-btn" data-mkey="3">3</button>
+                        <button type="button" class="mmath-btn op" data-mkey="+">+</button>
+
+                        <button type="button" class="mmath-btn" data-mkey="neg">±</button>
+                        <button type="button" class="mmath-btn" data-mkey="0">0</button>
+                        <button type="button" class="mmath-btn" data-mkey=".">.</button>
+                        <button type="button" class="mmath-btn eq" data-mkey="=">=</button>
+                    </div>
+                </div>
+
+                <div class="mort-tab-panel" id="mortPanelAmort">
+                    <div class="amort-summary-cards" id="amortSummaryCards"></div>
+                    <div class="amort-controls-row">
+                        <span>SCHEDULE VIEW:</span>
+                        <button type="button" class="action-btn-mini highlight-mini" id="amortViewYearly">ANNUAL SUMMARY</button>
+                        <button type="button" class="action-btn-mini" id="amortViewPeriodic">ALL PERIODS</button>
+                    </div>
+                    <div class="amort-table-wrap">
+                        <table class="amort-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>PAYMENT</th>
+                                    <th>PRINCIPAL</th>
+                                    <th>INTEREST</th>
+                                    <th>BALANCE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="amortTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mort-tab-panel" id="mortPanelDates">
+                    <div class="date-math-box">
+                        <div class="date-math-title"><i class="fa-solid fa-calendar-plus"></i> ESCROW / CLOSING / MATURITY DATE ADDER</div>
+                        <div class="date-math-row">
+                            <label>START DATE</label>
+                            <input type="date" id="dmStartDate">
+                        </div>
+                        <div class="date-math-offsets">
+                            <div><label>+ YEARS</label><input type="number" id="dmAddYears" value="0"></div>
+                            <div><label>+ MONTHS</label><input type="number" id="dmAddMonths" value="0"></div>
+                            <div><label>+ DAYS</label><input type="number" id="dmAddDays" value="45"></div>
+                        </div>
+                        <div class="date-presets-row">
+                            <button type="button" class="action-btn-mini" data-dmpreset="30">+30d Escrow</button>
+                            <button type="button" class="action-btn-mini" data-dmpreset="45">+45d Close</button>
+                            <button type="button" class="action-btn-mini" data-dmpreset="60">+60d Lock</button>
+                            <button type="button" class="action-btn-mini" data-dmpreset="180">+6 Months</button>
+                        </div>
+                        <div class="date-math-result" id="dmTargetResult">Target Date: --</div>
+                    </div>
+
+                    <div class="date-math-box" style="margin-top: 10px;">
+                        <div class="date-math-title"><i class="fa-solid fa-arrows-left-right"></i> DAYS BETWEEN DATES &amp; PER-DIEM INTEREST</div>
+                        <div class="date-math-row">
+                            <input type="date" id="dmBetweenStart">
+                            <span>to</span>
+                            <input type="date" id="dmBetweenEnd">
+                        </div>
+                        <div class="date-math-result" id="dmBetweenResult">Difference: -- days</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE 3: BENCHMARK SHOP & ELECTRICAL UNIT CONVERTER -->
+            <div class="ucalc-panel" id="ucalcPanelConverter">
+                <div class="unit-converter-box">
+                    <div class="conv-title"><i class="fa-solid fa-wrench"></i> BENCHMARK SHOP &amp; ELECTRICAL UNIT CONVERTER</div>
+                    <div class="conv-row">
+                        <input type="number" id="convValue" placeholder="Enter probe reading..." step="any">
+                        <select id="convType">
+                            <option value="mm2in">mm → inches (+1/16")</option>
+                            <option value="in2mm">inches → mm</option>
+                            <option value="nm2ftlb">Nm → ft-lbs</option>
+                            <option value="ftlb2nm">ft-lbs → Nm</option>
+                            <option value="psi2bar">PSI → Bar &amp; kPa</option>
+                            <option value="bar2psi">Bar → PSI</option>
+                            <option value="c2f">°C → °F</option>
+                            <option value="f2c">°F → °C</option>
+                            <option value="kw2hp">kW → Horsepower (HP)</option>
+                            <option value="w2amp120">Watts → Amps (@120V)</option>
+                        </select>
+                    </div>
+                    <div class="conv-result" id="convResult">Result: --</div>
+                    <div class="ucalc-conv-presets">
+                        <button type="button" class="ucalc-conv-chip" data-cval="10" data-ctype="mm2in">10mm → in</button>
+                        <button type="button" class="ucalc-conv-chip" data-cval="100" data-ctype="nm2ftlb">100 Nm → ft-lb</button>
+                        <button type="button" class="ucalc-conv-chip" data-cval="35" data-ctype="psi2bar">35 PSI → Bar</button>
+                        <button type="button" class="ucalc-conv-chip" data-cval="1500" data-ctype="w2amp120">1500W @120V</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE 4: PROGRAMMER / BASE & BITWISE CONVERTER -->
+            <div class="ucalc-panel" id="ucalcPanelProg">
+                <div class="prog-base-grid">
+                    <div class="prog-base-row">
+                        <label for="progDecInput">DEC (10)</label>
+                        <input type="text" id="progDecInput" value="255" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="prog-base-row">
+                        <label for="progHexInput">HEX (16)</label>
+                        <input type="text" id="progHexInput" value="FF" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="prog-base-row">
+                        <label for="progBinInput">BIN (2)</label>
+                        <input type="text" id="progBinInput" value="11111111" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="prog-base-row">
+                        <label for="progOctInput">OCT (8)</label>
+                        <input type="text" id="progOctInput" value="377" autocomplete="off" spellcheck="false">
+                    </div>
+                </div>
+                <div class="prog-bit-ops">
+                    <button type="button" class="prog-op-btn" data-pop="shl">&lt;&lt; 1</button>
+                    <button type="button" class="prog-op-btn" data-pop="shr">&gt;&gt; 1</button>
+                    <button type="button" class="prog-op-btn" data-pop="not">~NOT (16b)</button>
+                    <button type="button" class="prog-op-btn" data-pop="ff">0xFF</button>
+                    <button type="button" class="prog-op-btn" data-pop="clr">CLR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. FOCUS / POMODORO CHRONOGRAPH + CASIO G-SHOCK ALARM -->
+    <div class="holo-window" id="winTimer" style="top: 120px; right: 425px; width: 340px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-stopwatch"></i> CASIO G-CHRONO // FOCUS &amp; ALARM</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="action-btn-mini highlight-mini" id="chronoOpenCalBtn" title="Toggle Pop-In Calendar &amp; Reminders"><i class="fa-solid fa-calendar-days"></i> CAL</button>
+                <button class="holo-close" data-close="winTimer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body" style="text-align: center;">
+            <div class="casio-watch-bezel" id="casioWatchBezel">
+                <div class="casio-top-indicators">
+                    <span>CASIO // QUARTZ</span>
+                    <span id="casioAlarmBadge" class="casio-ind active">((•)) ALM CHIME</span>
+                </div>
+                <div class="timer-display" id="timerDisplay">25:00</div>
+                <div class="casio-sub-status" id="chronoStatusText">COUNTDOWN READY // 4000Hz PIEZO</div>
+            </div>
+
+            <!-- Manual Duration Entry (Countdown Mode) -->
+            <div class="chrono-manual-entry">
+                <span class="manual-label">MANUAL DURATION:</span>
+                <div class="manual-hms-inputs">
+                    <input type="number" id="chronoInputHrs" min="0" max="99" value="0" title="Hours"><span>h</span>
+                    <input type="number" id="chronoInputMin" min="0" max="59" value="25" title="Minutes"><span>m</span>
+                    <input type="number" id="chronoInputSec" min="0" max="59" value="0" title="Seconds"><span>s</span>
+                    <button type="button" class="action-btn-mini highlight-mini" id="chronoSetCustomBtn">SET</button>
+                </div>
+            </div>
+
+            <div class="timer-presets">
+                <button class="timer-preset" data-min="25">25m Focus</button>
+                <button class="timer-preset" data-min="15">15m Sprint</button>
+                <button class="timer-preset" data-min="5">5m Break</button>
+                <button class="timer-preset" data-sec="10">10s Test</button>
+            </div>
+
+            <div class="timer-controls">
+                <button class="execute-btn" id="timerStartBtn"><i class="fa-solid fa-play"></i> START</button>
+                <button class="action-btn" id="timerResetBtn"><i class="fa-solid fa-rotate-left"></i> RESET</button>
+                <button class="action-btn" id="testCasioBeepBtn" title="Test Authentic Casio Digital Watch Beep"><i class="fa-solid fa-bell"></i> BEEP</button>
+            </div>
+
+            <!-- Daily Clock Alarm Setter -->
+            <div class="chrono-daily-alarm-row">
+                <label><input type="checkbox" id="dailyAlarmEnable"> DAILY ALARM:</label>
+                <input type="time" id="dailyAlarmTime" value="09:00">
+                <span id="dailyAlarmState">STANDBY</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. POP-IN CALENDAR / REMINDERS / APPOINTMENTS PANEL (NEAR CHRONO) -->
+    <div class="holo-window" id="winCalendar" style="top: 120px; right: 30px; width: 380px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-calendar-days"></i> TACTICAL CALENDAR &amp; REMINDERS</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="action-btn-mini" id="exportIcsBtn" title="Export Events to Google/Apple Calendar (.ics)"><i class="fa-solid fa-download"></i> .ICS</button>
+                <button class="holo-close" data-close="winCalendar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body calendar-panel-body">
+            <!-- Month Header & Grid -->
+            <div class="cal-nav-bar">
+                <button type="button" class="action-btn-mini" id="calPrevMonth"><i class="fa-solid fa-chevron-left"></i></button>
+                <span class="cal-month-title" id="calMonthTitle">OCTOBER 2026</span>
+                <div style="display:flex; gap:4px;">
+                    <button type="button" class="action-btn-mini" id="calTodayBtn">TODAY</button>
+                    <button type="button" class="action-btn-mini" id="calNextMonth"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <div class="cal-weekdays">
+                <span>SU</span><span>MO</span><span>TU</span><span>WE</span><span>TH</span><span>FR</span><span>SA</span>
+            </div>
+            <div class="cal-days-grid" id="calDaysGrid"></div>
+
+            <!-- FLASHING DUE-TODAY BULLETIN DIRECTLY UNDER CALENDAR -->
+            <div id="calendarDueBulletin" class="due-bulletin-container"></div>
+
+            <!-- Create / Edit Reminder or Appointment Form -->
+            <form id="calendarEventForm" class="cal-event-form">
+                <div class="cal-form-header">
+                    <span id="calFormModeLabel"><i class="fa-solid fa-plus"></i> ADD REMINDER / APPOINTMENT</span>
+                    <button type="button" class="action-btn-mini" id="calCancelEditBtn" style="display:none;">CANCEL EDIT</button>
+                </div>
+                <input type="hidden" id="calEditId" value="">
+                <input type="text" id="calEventTitle" placeholder="Appointment or reminder title..." required>
+                <div class="cal-form-row">
+                    <input type="date" id="calEventDate" required>
+                    <input type="time" id="calEventTime" value="09:00">
+                    <select id="calEventType">
+                        <option value="REMINDER">Reminder</option>
+                        <option value="APPT">Appointment</option>
+                        <option value="DEADLINE">Deadline</option>
+                    </select>
+                </div>
+                <div class="cal-form-actions">
+                    <button type="submit" class="execute-btn cal-save-btn" id="calSubmitBtn">
+                        <i class="fa-solid fa-check"></i> SAVE ITEM
+                    </button>
+                    <button type="button" class="action-btn-mini" id="syncGcalBtn" title="Add to Google Calendar in Browser">
+                        <i class="fa-brands fa-google"></i> +GOOGLE CAL
+                    </button>
+                </div>
+            </form>
+
+            <!-- Persisted Events List -->
+            <div class="cal-events-list" id="calEventsList"></div>
+        </div>
+    </div>
+
+    <!-- 7. MINIGAME ARCADE POP-OUT (ASTEROIDS, PONG, CONTRA) -->
+    <div class="holo-window" id="winGames" style="top: 85px; left: 50%; transform: translateX(-50%); width: 610px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-gamepad"></i> COMMAND DECK ARCADE // TACTICAL SIMULATIONS</div>
+            <button class="holo-close" data-close="winGames"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="holo-body arcade-body">
+            <div class="arcade-top-bar">
+                <div class="arcade-game-tabs" id="arcadeGameTabs">
+                    <button type="button" class="arcade-tab active" data-game="asteroids"><i class="fa-solid fa-meteor"></i> ASTEROIDS</button>
+                    <button type="button" class="arcade-tab" data-game="pong"><i class="fa-solid fa-table-tennis-paddle-ball"></i> CYBER PONG</button>
+                    <button type="button" class="arcade-tab" data-game="contra"><i class="fa-solid fa-person-rifle"></i> CONTRA: SECTOR STRIKE</button>
+                </div>
+                <div class="arcade-hud-stats">
+                    <span>SCORE: <strong id="arcadeScore">0</strong></span>
+                    <span>HI: <strong id="arcadeHighScore">0</strong></span>
+                    <span>LIVES: <strong id="arcadeLives">3</strong></span>
+                </div>
+            </div>
+
+            <div class="arcade-canvas-wrap">
+                <canvas id="arcadeCanvas" width="576" height="340"></canvas>
+            </div>
+
+            <div class="arcade-footer-bar">
+                <div class="arcade-controls-hint" id="arcadeControlsHint">
+                    ASTEROIDS: [←/→ or A/D] Rotate • [↑ or W] Thrust • [SPACE] Fire • [SHIFT] Hyperspace
+                </div>
+                <div class="arcade-action-btns">
+                    <button type="button" class="action-btn-mini highlight-mini" id="arcadePauseBtn"><i class="fa-solid fa-pause"></i> PAUSE</button>
+                    <button type="button" class="action-btn-mini" id="arcadeRestartBtn"><i class="fa-solid fa-rotate-right"></i> RESTART</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. MINI PAINT STUDIO POP-OUT -->
+    <div class="holo-window" id="winPaint" style="top: 80px; left: 50%; transform: translateX(-50%); width: 670px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-palette"></i> CYBER PAINT STUDIO // VECTOR &amp; RASTER CANVAS</div>
+            <button class="holo-close" data-close="winPaint"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="holo-body paint-body">
+            <!-- Classic Paint Top Toolbar -->
+            <div class="paint-toolbar">
+                <div class="paint-tools-group" id="paintToolsGroup">
+                    <button type="button" class="paint-tool-btn active" data-ptool="pencil" title="Pencil Tool"><i class="fa-solid fa-pencil"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="brush" title="Soft Brush"><i class="fa-solid fa-paintbrush"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="eraser" title="Eraser"><i class="fa-solid fa-eraser"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="line" title="Line Tool"><i class="fa-solid fa-slash"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="rect" title="Rectangle"><i class="fa-regular fa-square"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="circle" title="Circle"><i class="fa-regular fa-circle"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="text" title="Stamp Text on Canvas"><i class="fa-solid fa-font"></i></button>
+                    <button type="button" class="paint-tool-btn" data-ptool="fill" title="Fill Canvas Background"><i class="fa-solid fa-fill-drip"></i></button>
+                </div>
+
+                <div class="paint-size-group">
+                    <label title="Brush / Font Size"><i class="fa-solid fa-circle-dot"></i></label>
+                    <input type="range" id="paintBrushSize" min="1" max="36" value="4">
+                    <span id="paintSizeLabel">4px</span>
+                </div>
+
+                <div class="paint-swatches" id="paintSwatches">
+                    <button type="button" class="color-swatch active" data-color="#00ff9d" style="background:#00ff9d"></button>
+                    <button type="button" class="color-swatch" data-color="#0ea5e9" style="background:#0ea5e9"></button>
+                    <button type="button" class="color-swatch" data-color="#a855f7" style="background:#a855f7"></button>
+                    <button type="button" class="color-swatch" data-color="#f43f5e" style="background:#f43f5e"></button>
+                    <button type="button" class="color-swatch" data-color="#f59e0b" style="background:#f59e0b"></button>
+                    <button type="button" class="color-swatch" data-color="#eab308" style="background:#eab308"></button>
+                    <button type="button" class="color-swatch" data-color="#22c55e" style="background:#22c55e"></button>
+                    <button type="button" class="color-swatch" data-color="#ffffff" style="background:#ffffff"></button>
+                    <button type="button" class="color-swatch" data-color="#94a3b8" style="background:#94a3b8"></button>
+                    <input type="color" id="paintCustomColor" value="#00ff9d" title="Custom Color Picker">
+                </div>
+
+                <div class="paint-actions-group">
+                    <button type="button" class="action-btn-mini" id="paintUndoBtn" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i> UNDO</button>
+                    <button type="button" class="action-btn-mini" id="paintPasteBtn" title="Paste Image or Text from Clipboard (Ctrl+V)"><i class="fa-solid fa-paste"></i> PASTE</button>
+                    <button type="button" class="action-btn-mini" id="paintClearBtn" title="Clear Canvas"><i class="fa-solid fa-trash"></i> CLEAR</button>
+                    <button type="button" class="action-btn-mini highlight-mini" id="paintSaveBtn" title="Download PNG Image"><i class="fa-solid fa-download"></i> SAVE</button>
+                </div>
+            </div>
+
+            <div class="paint-canvas-container">
+                <canvas id="paintCanvas" width="636" height="370"></canvas>
+            </div>
+            <div class="paint-status-bar">
+                <span id="paintStatusText">READY // SUPPORTS CTRL+V SCREENSHOT, IMAGE &amp; PLAIN TEXT PASTE</span>
+                <span id="paintCoordsText">X: 0, Y: 0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. ADD NEW CUSTOM ENDPOINT NODE POP-OUT -->
+    <div class="holo-window" id="winAddNode" style="top: 160px; left: 50%; transform: translateX(-50%); width: 370px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-plus-circle"></i> DEPLOY NEW MATRIX ENDPOINT</div>
+            <button class="holo-close" data-close="winAddNode"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="holo-body">
+            <form id="addNodeForm" class="node-form">
+                <label>APPLICATION TITLE</label>
+                <input type="text" id="nodeTitle" placeholder="e.g., Shop Distro or Bambu Cloud" required>
+
+                <label>TARGET URL</label>
+                <input type="url" id="nodeUrl" placeholder="https://example.com" required>
+
+                <label>SECTOR CATEGORY</label>
+                <select id="nodeCategory">
+                    <option value="ai">Artificial Intelligence</option>
+                    <option value="auto">Automotive &amp; Logistics</option>
+                    <option value="commerce">Commerce &amp; Retail</option>
+                    <option value="social">Communication &amp; Social</option>
+                    <option value="finance">Finance, Crypto &amp; Banking</option>
+                    <option value="guam">Guam &amp; Real Estate</option>
+                    <option value="news">News &amp; Intelligence</option>
+                    <option value="tools">Productivity &amp; Cloud Tools</option>
+                    <option value="media">Media &amp; Streaming</option>
+                </select>
+
+                <button type="submit" class="execute-btn" style="width:100%; justify-content:center; margin-top:8px;">
+                    <i class="fa-solid fa-bolt"></i> SAVE ENDPOINT TO MATRIX
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 10. CINEMA SURVEILLANCE POP-OUT MODAL (ENHANCED) -->
+    <div class="holo-window" id="winCinema" style="top: 100px; left: 50%; transform: translateX(-50%); width: 680px;">
+        <div class="holo-header">
+            <div class="holo-title" id="cinemaTitle"><i class="fa-solid fa-video"></i> SURVEILLANCE FEED</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <div class="cinema-cam-switcher" id="cinemaCamSwitcher">
+                    <button type="button" class="action-btn-mini" data-cswitch="0">CAM 1</button>
+                    <button type="button" class="action-btn-mini" data-cswitch="1">CAM 2</button>
+                    <button type="button" class="action-btn-mini" data-cswitch="2">CAM 3</button>
+                    <button type="button" class="action-btn-mini" data-cswitch="3">CAM 4</button>
+                </div>
+                <button type="button" class="action-btn-mini" id="cinemaMuteToggle" title="Toggle Mute"><i class="fa-solid fa-volume-high"></i></button>
+                <button type="button" class="action-btn-mini" id="cinemaWideToggle" title="Toggle Wide Theater Mode"><i class="fa-solid fa-expand"></i> WIDE</button>
+                <a href="#" id="cinemaYoutubeLink" target="_blank" class="action-btn-mini highlight-mini" style="text-decoration:none;">YOUTUBE ↗</a>
+                <button class="holo-close" data-close="winCinema"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body" style="padding: 0; aspect-ratio: 16/9; background:#000;">
+            <div id="cinemaPlayerWrap" style="width:100%; height:100%;"></div>
+        </div>
+    </div>
+
+    <!-- 11. GEMINI AUDIO STUDIO, LYRIA ORIGINALS, STUDIO SFX & YOUTUBE MUSIC HUB -->
+    <div class="holo-window audio-hub-window" id="winAudioHub" style="top: 78px; right: 36px; width: 610px;">
+        <div class="holo-header">
+            <div class="holo-title"><i class="fa-solid fa-headphones"></i> GEMINI SONIC STUDIO // LYRIA 3.5 &amp; STUDIO SFX</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="action-btn-mini" id="audioMasterMuteBtn" title="Mute / Unmute All Studio Audio">
+                    <i class="fa-solid fa-volume-high"></i> ACTIVE
+                </button>
+                <button class="holo-close" data-close="winAudioHub"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body audio-hub-body">
+            <div class="audio-hub-tabs audio-hub-tabs-4" id="audioHubTabs" role="tablist">
+                <button type="button" class="audio-hub-tab active" data-atab="lyria" role="tab" aria-selected="true">
+                    <i class="fa-solid fa-compact-disc"></i> LYRIA ORIGINALS
+                </button>
+                <button type="button" class="audio-hub-tab" data-atab="sounds" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-sliders"></i> STUDIO SFX
+                </button>
+                <button type="button" class="audio-hub-tab" data-atab="custom" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-upload"></i> CUSTOM
+                </button>
+                <button type="button" class="audio-hub-tab" data-atab="youtube" role="tab" aria-selected="false">
+                    <i class="fa-brands fa-youtube"></i> YOUTUBE
+                </button>
+            </div>
+
+            <!-- TAB 1: GEMINI LYRIA ORIGINALS MUSIC STUDIO -->
+            <div class="audio-hub-panel active" id="audioPanelLyria">
+                <div class="lyria-hero-deck" id="lyriaHeroDeck">
+                    <div class="lyria-hero-top">
+                        <div class="lyria-cover-stage" id="hubLyriaCoverStage">
+                            <img id="hubLyriaCover" class="lyria-hero-cover" src="assets/images/cover-horizon.jpg" alt="Album Cover" loading="lazy">
+                            <div class="lyria-cover-fallback" aria-hidden="true"><i class="fa-solid fa-music"></i></div>
+                            <span class="lyria-live-ring" aria-hidden="true"></span>
+                        </div>
+                        <div class="lyria-hero-meta">
+                            <div class="lyria-badges-row">
+                                <span class="lyria-model-badge" id="hubLyriaModelBadge"><i class="fa-solid fa-wand-magic-sparkles"></i> LYRIA 3.5</span>
+                                <span class="lyria-mood-badge" id="hubLyriaMoodBadge">ATMOSPHERIC CHILL</span>
+                            </div>
+                            <div class="lyria-hero-title" id="hubLyriaTitle">Command Horizon</div>
+                            <div class="lyria-hero-subtitle" id="hubLyriaSubtitle">Atmospheric command deck chill &amp; cinematic synth pads</div>
+                            <div class="lyria-hero-controls">
+                                <button type="button" class="mp-ctrl-btn" id="hubShuffleBtn" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
+                                <button type="button" class="mp-ctrl-btn" id="hubPrevBtn" title="Previous Track"><i class="fa-solid fa-backward-step"></i></button>
+                                <button type="button" class="mp-play-btn lyria-play-btn" id="hubPlayPauseBtn" title="Play / Pause"><i class="fa-solid fa-play"></i></button>
+                                <button type="button" class="mp-ctrl-btn" id="hubNextBtn" title="Next Track"><i class="fa-solid fa-forward-step"></i></button>
+                                <button type="button" class="mp-ctrl-btn" id="hubLoopBtn" title="Loop"><i class="fa-solid fa-repeat"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <canvas id="hubLyriaVisualizer" class="lyria-vis-canvas" width="540" height="64"></canvas>
+
+                    <div class="lyria-scrubber-and-vol">
+                        <div class="mp-scrubber-row">
+                            <span id="hubTimeCurrent">0:00</span>
+                            <input type="range" id="hubSeekBar" class="mp-seek-bar" min="0" max="100" value="0" step="0.1" aria-label="Track progress">
+                            <span id="hubTimeDuration">0:00</span>
+                        </div>
+                        <div class="lyria-vol-row">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <span>MUSIC VOL</span>
+                            <input type="range" id="hubMusicVolume" min="0" max="100" value="72" aria-label="Music volume">
+                            <span id="hubMusicVolVal">72%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lyria-playlist-header">
+                    <span class="audio-section-heading"><i class="fa-solid fa-record-vinyl"></i> GEMINI LYRIA ORIGINALS PLAYLIST</span>
+                    <span class="lyria-track-count" id="hubLyriaCount">4 TRACKS</span>
+                </div>
+                <div class="lyria-track-list" id="hubLyriaTrackList"></div>
+            </div>
+
+            <!-- TAB 2: GEMINI STUDIO SFX & SOUNDSCAPES -->
+            <div class="audio-hub-panel" id="audioPanelSounds">
+                <div class="audio-control-grid">
+                    <div class="audio-control-box">
+                        <label for="audioPackSelect">UI &amp; 3D SOUND PACK</label>
+                        <select id="audioPackSelect" class="audio-select">
+                            <option value="gemini-studio" selected>Gemini Studio SFX (Default)</option>
+                            <option value="cyber">Cyber Glass (Soft Futuristic)</option>
+                            <option value="hologram">Hologram Library (Warm Holo)</option>
+                            <option value="minimal">Minimal Tactile (Ultra Clean)</option>
+                            <option value="retro">Retro Synth (Crisp Arcade)</option>
+                        </select>
+                    </div>
+                    <div class="audio-control-box">
+                        <label for="audioAmbientSelect">LIBRARY AMBIENT BED</label>
+                        <select id="audioAmbientSelect" class="audio-select">
+                            <option value="off">Off</option>
+                            <option value="rain">Cyber Library Rain</option>
+                            <option value="bridge">Command Bridge Hum</option>
+                            <option value="space">Deep Space Drift</option>
+                            <option value="harmonic">Harmonic Focus Pad</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="audio-sliders-box">
+                    <div class="audio-slider-row">
+                        <span>SFX VOLUME</span>
+                        <input type="range" id="audioSfxVolume" min="0" max="100" value="65">
+                        <span id="audioSfxVolVal">65%</span>
+                    </div>
+                    <div class="audio-slider-row">
+                        <span>AMBIENT VOLUME</span>
+                        <input type="range" id="audioAmbientVolume" min="0" max="100" value="40">
+                        <span id="audioAmbientVolVal">40%</span>
+                    </div>
+                </div>
+
+                <div class="audio-section-heading"><i class="fa-solid fa-bolt"></i> ONE-CLICK GEMINI STUDIO SFX TEST PADS</div>
+                <div class="sfx-pad-grid" id="sfxPadGrid"></div>
+
+                <div class="audio-section-heading">EVENT MAPPING</div>
+                <div class="audio-event-map-list" id="audioEventMapList"></div>
+            </div>
+
+            <!-- TAB 2: CUSTOM USER SOUNDS (INDEXEDDB PERSISTENT) -->
+            <div class="audio-hub-panel" id="audioPanelCustom">
+                <div class="custom-sound-dropzone" id="customSoundDropzone" tabindex="0" role="button" aria-label="Upload custom audio files">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <div class="dropzone-title">Drop MP3, WAV, OGG or Click to Upload</div>
+                    <small>Saved locally in your browser (IndexedDB). Assign any sound to clicks, footsteps, alerts, or stations.</small>
+                    <input type="file" id="customSoundFileInput" accept="audio/*" multiple hidden>
+                </div>
+                <div class="audio-section-heading">YOUR CUSTOM SOUND LIBRARY</div>
+                <div class="custom-sound-list" id="customSoundList">
+                    <div class="audio-empty-state">No custom sounds uploaded yet. Drop an audio file above to get started.</div>
+                </div>
+            </div>
+
+            <!-- TAB 3: YOUTUBE / YOUTUBE MUSIC EMBED -->
+            <div class="audio-hub-panel" id="audioPanelYoutube">
+                <div class="yt-input-row">
+                    <input type="text" id="ytUrlInput" placeholder="Paste YouTube or YouTube Music video / playlist URL..." autocomplete="off">
+                    <button type="button" class="execute-btn yt-load-btn" id="ytLoadBtn">
+                        <i class="fa-solid fa-play"></i> LOAD
+                    </button>
+                    <button type="button" class="action-btn-mini" id="ytDockPinBtn" title="Move Player to Floating Mini-Dock (Keeps playing in 3D Walk Mode)">
+                        <i class="fa-solid fa-thumbtack"></i> MINI DOCK
+                    </button>
+                </div>
+                <div class="yt-status-line" id="ytStatusLine">Paste any YouTube / music.youtube.com link or pick a curated focus station below.</div>
+                <div class="yt-preset-chips" id="ytPresetChips"></div>
+                <div class="yt-embed-host" id="ytEmbedHost">
+                    <div class="yt-placeholder" id="ytPlaceholder">
+                        <i class="fa-brands fa-youtube"></i>
+                        <span>Ready for YouTube &amp; YouTube Music</span>
+                        <small>Click a preset above or paste a URL to start listening.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 12. SKINNED MUSIC PLAYER APP POPUP (WORKS IN HUD & 3D WALK MODE) -->
+    <div class="holo-window mp-skinned-window" id="musicPlayerPopup" style="top: 88px; right: 48px; width: 420px;">
+        <div class="holo-header mp-header">
+            <div class="mp-brand">
+                <i class="fa-solid fa-compact-disc"></i>
+                <span>PRISM DECK // MUSIC PLAYER</span>
+            </div>
+            <div class="mp-header-actions">
+                <button type="button" class="action-btn-mini" id="mpOpenStudioBtn" title="Open Full Audio Studio &amp; SFX Mapper">
+                    <i class="fa-solid fa-sliders"></i> STUDIO
+                </button>
+                <button type="button" class="action-btn-mini" id="mpCompactBtn" title="Toggle Compact Player">
+                    <i class="fa-solid fa-compress"></i>
+                </button>
+                <button class="holo-close" data-close="musicPlayerPopup"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body mp-body">
+            <!-- OLED Display & Live Visualizer Bezel -->
+            <div class="mp-oled-bezel">
+                <div class="mp-oled-top">
+                    <div class="mp-disc-wrap" id="mpDiscWrap">
+                        <img id="mpCoverArt" class="mp-cover-art" src="" alt="Track Cover" hidden>
+                        <div class="mp-holo-disc" id="mpHoloDisc">
+                            <span class="mp-disc-core"></span>
+                        </div>
+                    </div>
+                    <div class="mp-track-info">
+                        <div class="mp-badge-row">
+                            <span class="mp-source-badge" id="mpSourceBadge">LYRIA 3.5</span>
+                            <span class="mp-mood-tag" id="mpMoodTag" hidden></span>
+                        </div>
+                        <div class="mp-track-title" id="mpTrackTitle">Ready to Play</div>
+                        <div class="mp-track-subtitle" id="mpTrackSubtitle">Gemini Lyria Originals • Custom • YouTube • Ambient</div>
+                    </div>
+                </div>
+                <canvas id="mpVisualizerCanvas" class="mp-vis-canvas" width="380" height="58"></canvas>
+            </div>
+
+            <!-- Progress Scrubber -->
+            <div class="mp-scrubber-row">
+                <span id="mpTimeCurrent">0:00</span>
+                <input type="range" id="mpSeekBar" class="mp-seek-bar" min="0" max="100" value="0" step="0.1">
+                <span id="mpTimeDuration">0:00</span>
+            </div>
+
+            <!-- Transport Deck -->
+            <div class="mp-transport-deck">
+                <button type="button" class="mp-ctrl-btn" id="mpShuffleBtn" title="Shuffle Queue"><i class="fa-solid fa-shuffle"></i></button>
+                <button type="button" class="mp-ctrl-btn" id="mpPrevBtn" title="Previous Track"><i class="fa-solid fa-backward-step"></i></button>
+                <button type="button" class="mp-play-btn" id="mpPlayPauseBtn" title="Play / Pause"><i class="fa-solid fa-play"></i></button>
+                <button type="button" class="mp-ctrl-btn" id="mpNextBtn" title="Next Track"><i class="fa-solid fa-forward-step"></i></button>
+                <button type="button" class="mp-ctrl-btn" id="mpLoopBtn" title="Loop Track"><i class="fa-solid fa-repeat"></i></button>
+                <button type="button" class="mp-ctrl-btn" id="mpStopBtn" title="Stop Playback"><i class="fa-solid fa-stop"></i></button>
+            </div>
+
+            <!-- Volume Bar -->
+            <div class="mp-volume-row">
+                <button type="button" class="mp-ctrl-btn" id="mpMuteBtn" title="Mute / Unmute"><i class="fa-solid fa-volume-high"></i></button>
+                <input type="range" id="mpVolumeSlider" class="mp-vol-slider" min="0" max="100" value="70">
+                <span id="mpVolumeVal">70%</span>
+            </div>
+
+            <!-- Mode Tabs -->
+            <div class="mp-mode-tabs mp-mode-tabs-4" id="mpModeTabs">
+                <button type="button" class="mp-mode-tab active" data-mptab="lyria"><i class="fa-solid fa-compact-disc"></i> LYRIA</button>
+                <button type="button" class="mp-mode-tab" data-mptab="custom"><i class="fa-solid fa-music"></i> CUSTOM</button>
+                <button type="button" class="mp-mode-tab" data-mptab="youtube"><i class="fa-brands fa-youtube"></i> YOUTUBE</button>
+                <button type="button" class="mp-mode-tab" data-mptab="ambient"><i class="fa-solid fa-wave-square"></i> AMBIENT</button>
+            </div>
+
+            <!-- Panel: Gemini Lyria Originals -->
+            <div class="mp-panel active" id="mpPanelLyria">
+                <div class="mp-queue-header">
+                    <span>GEMINI LYRIA ORIGINALS</span>
+                    <span class="mp-queue-badge">LYRIA 3.5</span>
+                </div>
+                <div class="mp-queue-list mp-lyria-queue" id="mpLyriaQueue"></div>
+            </div>
+
+            <!-- Panel: Custom Audio Queue -->
+            <div class="mp-panel" id="mpPanelCustom">
+                <div class="mp-queue-header">
+                    <span>LOCAL AUDIO QUEUE</span>
+                    <button type="button" class="action-btn-mini" id="mpQuickUploadBtn"><i class="fa-solid fa-plus"></i> ADD TRACKS</button>
+                </div>
+                <div class="mp-queue-list" id="mpCustomQueue">
+                    <div class="audio-empty-state">No custom tracks yet. Click "Add Tracks" to load MP3/WAV/OGG files.</div>
+                </div>
+            </div>
+
+            <!-- Panel: YouTube Music -->
+            <div class="mp-panel" id="mpPanelYoutube">
+                <div class="yt-input-row" id="mpYtInputRow">
+                    <input type="text" id="mpYtUrlInput" placeholder="Paste YouTube / YT Music link..." autocomplete="off">
+                    <button type="button" class="execute-btn yt-load-btn" id="mpYtLoadBtn"><i class="fa-solid fa-play"></i></button>
+                </div>
+                <div class="yt-preset-chips" id="mpYtPresets"></div>
+                <div class="mp-yt-slot" id="mpYtSlot"></div>
+            </div>
+
+            <!-- Panel: Ambient Soundscapes -->
+            <div class="mp-panel" id="mpPanelAmbient">
+                <div class="mp-ambient-grid" id="mpAmbientGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 13. POP-OUT DYNAMICALLY RESIZABLE TOP NEWS WINDOW -->
+    <div class="holo-window news-popout-window" id="winNewsPopout" style="top: 84px; left: 90px; width: 820px; height: 520px;">
+        <div class="holo-header news-popout-header">
+            <div class="holo-title"><i class="fa-solid fa-globe"></i> TOP HEADLINES // RESIZABLE INTEL GRID</div>
+            <div class="news-popout-controls">
+                <span class="news-grid-badge" id="newsGridBadge">3 COLS × 3 ROWS</span>
+                <div class="news-popout-filters" id="newsPopoutFilterPills">
+                    <button type="button" class="ticker-pill active" data-phcat="all">ALL</button>
+                    <button type="button" class="ticker-pill" data-phcat="FINANCE">FINANCE</button>
+                    <button type="button" class="ticker-pill" data-phcat="WORLD">WORLD</button>
+                </div>
+                <button type="button" class="action-btn-mini" id="newsPopoutRefreshBtn" title="Refresh Live Headlines">
+                    <i class="fa-solid fa-rotate"></i>
+                </button>
+                <button type="button" class="action-btn-mini highlight-mini" id="newsDockBackBtn" title="Dock Headlines Back to Main HUD">
+                    <i class="fa-solid fa-compress"></i> DOCK BACK
+                </button>
+                <button class="holo-close" data-close="winNewsPopout"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="holo-body news-popout-body">
+            <div class="news-popout-grid" id="newsPopoutGrid"></div>
+            <div class="news-popout-footer">
+                <span class="news-page-info" id="newsPageInfo">PAGE 1 / 1 • 0 ITEMS</span>
+                <div class="news-page-controls">
+                    <button type="button" class="action-btn-mini" id="newsPagePrevBtn" title="Previous Page">
+                        <i class="fa-solid fa-chevron-left"></i> PREV
+                    </button>
+                    <button type="button" class="action-btn-mini" id="newsPageNextBtn" title="Next Page">
+                        NEXT <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="news-resize-handle" id="newsResizeHandle" title="Drag to resize — dynamically adjusts columns &amp; rows"></div>
+    </div>
+
+    <!-- PERSISTENT FLOATING YOUTUBE MUSIC MINI-DOCK (STAYS ALIVE IN HUD & 3D WALK MODE) -->
+    <div class="yt-mini-dock" id="ytMusicMiniDock" aria-label="YouTube Music Mini Player">
+        <div class="yt-dock-header">
+            <div class="yt-dock-title-wrap">
+                <span class="yt-dock-live-dot"></span>
+                <i class="fa-brands fa-youtube"></i>
+                <span id="ytMiniTitle">YouTube Music</span>
+            </div>
+            <div class="yt-dock-actions">
+                <button type="button" class="yt-dock-btn" id="ytMiniOpenHubBtn" title="Return Player to Audio Hub Window">
+                    <i class="fa-solid fa-up-right-from-square"></i>
+                </button>
+                <button type="button" class="yt-dock-btn" id="ytMiniToggleBtn" title="Collapse / Expand Mini Video">
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <button type="button" class="yt-dock-btn" id="ytMiniCloseBtn" title="Stop &amp; Hide Mini Player">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+        <div class="yt-mini-player-slot" id="ytMiniPlayerSlot"></div>
+    </div>
+
+    <!-- 12. GLOBAL CTRL+K COMMAND PALETTE OVERLAY -->
+    <div class="cmd-palette-backdrop" id="cmdBackdrop">
+        <div class="cmd-palette-modal">
+            <div class="cmd-input-row">
+                <i class="fa-solid fa-terminal"></i>
+                <input type="text" id="cmdInput" placeholder="Type a command or app name... (ESC to close)" autocomplete="off">
+                <span class="kbd-shortcut">ESC</span>
+            </div>
+            <div class="cmd-results" id="cmdResults"></div>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         FLOATING HOLOGRAPHIC DOCK LAUNCHER
+         ===================================================== -->
+    <div class="holo-dock">
+        <button class="dock-btn" data-open="musicPlayerPopup" title="Skinned Music Player (Custom, YouTube &amp; Ambient)">
+            <i class="fa-solid fa-compact-disc"></i>
+            <span>Music Player</span>
+        </button>
+        <button class="dock-btn" data-open="winAudioHub" title="Sound Studio, Custom SFX &amp; YouTube Music Player">
+            <i class="fa-solid fa-headphones"></i>
+            <span>Audio / YT</span>
+        </button>
+        <button class="dock-btn" data-open="winSynth" title="Sonic Synthesizer Workstation">
+            <i class="fa-solid fa-wave-square"></i>
+            <span>Sonic Synth</span>
+        </button>
+        <button class="dock-btn" data-open="winCalc" title="Unified Command Calculator (DMM/Sci, Mortgage 3400, Units, Programmer)">
+            <i class="fa-solid fa-calculator"></i>
+            <span>Calculator</span>
+        </button>
+        <button class="dock-btn" data-open="winTimer" title="Focus Timer &amp; Casio G-Shock Alarm">
+            <i class="fa-solid fa-stopwatch"></i>
+            <span>Chrono</span>
+        </button>
+        <button class="dock-btn" data-open="winCalendar" title="Tactical Calendar, Reminders &amp; Appointments">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span>Calendar</span>
+            <span class="dock-badge" id="dockCalBadge" style="display:none;">0</span>
+        </button>
+        <button class="dock-btn" data-open="winRadar" title="Guam Live Wind &amp; Typhoon Radar">
+            <i class="fa-solid fa-satellite"></i>
+            <span>Guam Radar</span>
+        </button>
+        <button class="dock-btn" data-open="winGames" title="Retro Minigame Arcade (Asteroids, Pong, Contra)">
+            <i class="fa-solid fa-gamepad"></i>
+            <span>Arcade</span>
+        </button>
+        <button class="dock-btn" data-open="winPaint" title="Cyber Paint Studio (Supports Ctrl+V Paste)">
+            <i class="fa-solid fa-palette"></i>
+            <span>Paint</span>
+        </button>
+        <button class="dock-btn" data-open="winAddNode" title="Add Custom Website Link">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Add Node</span>
+        </button>
+    </div>
+
+    <!-- Sleek SaaS Bottom Marquee (Live World & Financial Headlines Telemetry Stream) -->
+    <footer class="bottom-terminal-bar">
+        <div class="terminal-badge"><i class="fa-solid fa-wave-pulse"></i> TELEMETRY &amp; HEADLINES</div>
+        <div class="ticker-marquee-track" id="telemetryTickerTrack" title="Hover to pause stream • Click any headline to open article">
+            <div class="ticker-marquee-content" id="telemetryMarqueeContent">
+                <span>COMMAND DECK V4.0 ONLINE</span>
+                <span>•</span>
+                <span>INITIALIZING GLOBAL &amp; FINANCIAL HEADLINE STREAM...</span>
+            </div>
+        </div>
+        <div class="terminal-right-controls">
+            <button type="button" class="terminal-mini-btn" id="footerJumpHeadlinesBtn" title="Jump to Full Top 20 Headlines Feed">
+                <i class="fa-solid fa-newspaper"></i> TOP 20
+            </button>
+            <button type="button" class="terminal-mini-btn" id="footerRefreshStreamBtn" title="Refresh Live Headlines">
+                <i class="fa-solid fa-rotate"></i>
+            </button>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+    <script src="js/audio-engine.js"></script>
+    <script src="js/world3d.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
