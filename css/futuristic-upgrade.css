@@ -3651,6 +3651,274 @@ textarea:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
+   14. MODERN ARCADE CABINET & CONTRA: SECTOR STRIKE POLISH (#winGames)
+   -------------------------------------------------------------------------- */
+#winGames.arcade-cabinet-window {
+    width: 660px;
+    max-width: 95vw;
+    border-color: rgba(168, 85, 247, 0.36);
+}
+
+#winGames .arcade-body {
+    gap: 11px;
+    padding: 14px 16px;
+}
+
+#winGames .arcade-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#winGames .arcade-game-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 11px;
+    background: rgba(7, 11, 20, 0.72);
+    border: 1px solid var(--card-border);
+    position: relative;
+    z-index: 4;
+}
+
+#winGames .arcade-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s var(--ease-fluid), color 0.2s var(--ease-fluid),
+                border-color 0.2s var(--ease-fluid), box-shadow 0.2s var(--ease-fluid);
+}
+
+#winGames .arcade-tab:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    border-color: transparent;
+}
+
+#winGames .arcade-tab.active {
+    background: var(--prism-gradient-soft);
+    border-color: rgba(20, 184, 166, 0.58);
+    color: #ffffff;
+    box-shadow: 0 4px 14px -4px rgba(139, 92, 246, 0.42);
+}
+
+#winGames .arcade-hud-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+#winGames .arcade-hud-stats strong {
+    color: #2dd4bf;
+    font-weight: 800;
+}
+
+.arcade-meta-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(125deg, rgba(139, 92, 246, 0.24), rgba(249, 115, 22, 0.2));
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #f8fafc;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+#winGames .arcade-canvas-wrap {
+    position: relative;
+    background: #03060d;
+    border: 1.5px solid rgba(20, 184, 166, 0.42);
+    border-radius: 13px;
+    overflow: hidden;
+    box-shadow:
+        inset 0 0 36px rgba(0, 0, 0, 0.92),
+        0 10px 28px -10px rgba(2, 6, 23, 0.85),
+        0 0 22px -10px rgba(139, 92, 246, 0.35);
+}
+
+#arcadeCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 620 / 360;
+}
+
+.arcade-crt-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0.22) 0px,
+            rgba(0, 0, 0, 0.22) 1px,
+            transparent 1px,
+            transparent 3px
+        ),
+        radial-gradient(ellipse at center, transparent 58%, rgba(2, 6, 23, 0.52) 100%);
+    transition: opacity 0.25s ease;
+}
+
+.arcade-canvas-wrap.crt-on .arcade-crt-layer {
+    opacity: 1;
+}
+
+/* Scoped exclusively inside .arcade-canvas-wrap — NEVER covers header, tabs, or footer */
+.arcade-stage-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 8, 17, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 18px;
+    animation: panelFadeIn 0.22s var(--ease-fluid);
+}
+
+.arcade-stage-overlay[hidden] {
+    display: none;
+}
+
+.arcade-overlay-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 18px 24px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(7, 11, 20, 0.96));
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.8),
+        0 0 28px -8px rgba(20, 184, 166, 0.35),
+        var(--glass-highlight);
+    max-width: 380px;
+    width: 100%;
+}
+
+.arcade-overlay-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    background: rgba(244, 63, 94, 0.18);
+    border: 1px solid rgba(244, 63, 94, 0.55);
+    color: #fda4af;
+}
+
+.arcade-stage-overlay.is-victory .arcade-overlay-badge {
+    background: rgba(20, 184, 166, 0.2);
+    border-color: rgba(20, 184, 166, 0.65);
+    color: #5eead4;
+}
+
+.arcade-stage-overlay.is-paused .arcade-overlay-badge {
+    background: rgba(168, 85, 247, 0.2);
+    border-color: rgba(168, 85, 247, 0.55);
+    color: #e9d5ff;
+}
+
+.arcade-overlay-title {
+    font-family: var(--font-display);
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+}
+
+.arcade-overlay-scores {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(5, 8, 17, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    font-family: var(--font-mono);
+}
+
+.arcade-overlay-scores > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.arcade-overlay-scores span {
+    font-size: 0.58rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+}
+
+.arcade-overlay-scores strong {
+    font-size: 1rem;
+    color: #2dd4bf;
+    font-variant-numeric: tabular-nums;
+}
+
+.arcade-overlay-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+}
+
+.arcade-overlay-primary {
+    padding: 8px 16px;
+    font-size: 0.72rem;
+}
+
+.arcade-overlay-secondary {
+    padding: 8px 12px;
+    font-size: 0.68rem;
+}
+
+.arcade-overlay-hint {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    color: var(--text-muted);
+}
+
+.arcade-overlay-hint kbd {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #f1f5f9;
+}
+
+.arcade-crt-btn.active {
+    background: rgba(20, 184, 166, 0.16);
+    border-color: rgba(20, 184, 166, 0.52);
+    color: #5eead4;
+}
+
+/* --------------------------------------------------------------------------
    12. ACCESSIBILITY: PREFERS-REDUCED-MOTION
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

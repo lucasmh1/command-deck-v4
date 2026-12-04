@@ -1436,37 +1436,60 @@
         </div>
     </div>
 
-    <!-- 7. MINIGAME ARCADE POP-OUT (ASTEROIDS, PONG, CONTRA) -->
-    <div class="holo-window" id="winGames" style="top: 85px; left: 50%; transform: translateX(-50%); width: 610px;">
-        <div class="holo-header">
+    <!-- 7. MINIGAME ARCADE POP-OUT (ASTEROIDS, PONG, CONTRA, NEON SNAKE) -->
+    <div class="holo-window arcade-cabinet-window" id="winGames" style="top: 76px; left: 50%; transform: translateX(-50%); width: 660px;">
+        <div class="holo-header arcade-header">
             <div class="holo-title"><i class="fa-solid fa-gamepad"></i> COMMAND DECK ARCADE // TACTICAL SIMULATIONS</div>
             <button class="holo-close" data-close="winGames"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="holo-body arcade-body">
             <div class="arcade-top-bar">
-                <div class="arcade-game-tabs" id="arcadeGameTabs">
-                    <button type="button" class="arcade-tab active" data-game="asteroids"><i class="fa-solid fa-meteor"></i> ASTEROIDS</button>
-                    <button type="button" class="arcade-tab" data-game="pong"><i class="fa-solid fa-table-tennis-paddle-ball"></i> CYBER PONG</button>
-                    <button type="button" class="arcade-tab" data-game="contra"><i class="fa-solid fa-person-rifle"></i> CONTRA: SECTOR STRIKE</button>
+                <div class="arcade-game-tabs" id="arcadeGameTabs" role="tablist">
+                    <button type="button" class="arcade-tab active" data-game="asteroids" role="tab" aria-selected="true"><i class="fa-solid fa-meteor"></i> ASTEROIDS</button>
+                    <button type="button" class="arcade-tab" data-game="pong" role="tab" aria-selected="false"><i class="fa-solid fa-table-tennis-paddle-ball"></i> CYBER PONG</button>
+                    <button type="button" class="arcade-tab" data-game="contra" role="tab" aria-selected="false"><i class="fa-solid fa-person-rifle"></i> CONTRA</button>
+                    <button type="button" class="arcade-tab" data-game="snake" role="tab" aria-selected="false"><i class="fa-solid fa-staff-snake"></i> NEON SNAKE</button>
                 </div>
                 <div class="arcade-hud-stats">
-                    <span>SCORE: <strong id="arcadeScore">0</strong></span>
-                    <span>HI: <strong id="arcadeHighScore">0</strong></span>
-                    <span>LIVES: <strong id="arcadeLives">3</strong></span>
+                    <span>SCORE <strong id="arcadeScore">0</strong></span>
+                    <span>HI <strong id="arcadeHighScore">0</strong></span>
+                    <span>LIVES <strong id="arcadeLives">3</strong></span>
+                    <span class="arcade-meta-pill" id="arcadeMetaBadge">WAVE 1</span>
                 </div>
             </div>
 
-            <div class="arcade-canvas-wrap">
-                <canvas id="arcadeCanvas" width="576" height="340"></canvas>
+            <div class="arcade-canvas-wrap crt-on" id="arcadeStageWrap">
+                <canvas id="arcadeCanvas" width="620" height="360"></canvas>
+                <div class="arcade-crt-layer" aria-hidden="true"></div>
+                <div class="arcade-stage-overlay" id="arcadeOverlay" aria-live="polite" hidden>
+                    <div class="arcade-overlay-card">
+                        <span class="arcade-overlay-badge" id="arcadeOverlayBadge">GAME OVER</span>
+                        <h3 class="arcade-overlay-title" id="arcadeOverlayTitle">MISSION FAILED</h3>
+                        <div class="arcade-overlay-scores">
+                            <div><span>SCORE</span><strong id="arcadeOverlayScore">0</strong></div>
+                            <div><span>HIGH</span><strong id="arcadeOverlayHigh">0</strong></div>
+                        </div>
+                        <div class="arcade-overlay-actions">
+                            <button type="button" class="execute-btn arcade-overlay-primary" id="arcadeOverlayRestartBtn">
+                                <i class="fa-solid fa-rotate-right"></i> PLAY AGAIN
+                            </button>
+                            <button type="button" class="action-btn-mini arcade-overlay-secondary" id="arcadeOverlayNextBtn">
+                                <i class="fa-solid fa-shuffle"></i> NEXT GAME
+                            </button>
+                        </div>
+                        <small class="arcade-overlay-hint">Press <kbd>R</kbd> or <kbd>ENTER</kbd> to restart • Click any tab above to switch</small>
+                    </div>
+                </div>
             </div>
 
             <div class="arcade-footer-bar">
                 <div class="arcade-controls-hint" id="arcadeControlsHint">
-                    ASTEROIDS: [←/→ or A/D] Rotate • [↑ or W] Thrust • [SPACE] Fire • [SHIFT] Hyperspace
+                    ASTEROIDS: [←/→ or A/D] Rotate • [↑ or W] Thrust • [SPACE] Fire • [SHIFT] Hyperspace • [P] Pause • [R] Restart
                 </div>
                 <div class="arcade-action-btns">
-                    <button type="button" class="action-btn-mini highlight-mini" id="arcadePauseBtn"><i class="fa-solid fa-pause"></i> PAUSE</button>
-                    <button type="button" class="action-btn-mini" id="arcadeRestartBtn"><i class="fa-solid fa-rotate-right"></i> RESTART</button>
+                    <button type="button" class="action-btn-mini arcade-crt-btn active" id="arcadeCrtBtn" title="Toggle Retro CRT Scanlines"><i class="fa-solid fa-tv"></i> CRT</button>
+                    <button type="button" class="action-btn-mini highlight-mini" id="arcadePauseBtn" title="Pause / Resume (P)"><i class="fa-solid fa-pause"></i> PAUSE</button>
+                    <button type="button" class="action-btn-mini" id="arcadeRestartBtn" title="Restart Game (R)"><i class="fa-solid fa-rotate-right"></i> RESTART</button>
                 </div>
             </div>
         </div>
