@@ -3654,31 +3654,30 @@ textarea:focus-visible {
    14. MODERN ARCADE CABINET & CONTRA: SECTOR STRIKE POLISH (#winGames)
    -------------------------------------------------------------------------- */
 #winGames.arcade-cabinet-window {
-    width: 660px;
+    width: 680px;
     max-width: 95vw;
     border-color: rgba(168, 85, 247, 0.36);
 }
 
 #winGames .arcade-body {
-    gap: 11px;
-    padding: 14px 16px;
+    gap: 10px;
+    padding: 13px 16px;
 }
 
 #winGames .arcade-top-bar {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
 }
 
 #winGames .arcade-game-tabs {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px;
-    border-radius: 11px;
-    background: rgba(7, 11, 20, 0.72);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(7, 11, 20, 0.76);
     border: 1px solid var(--card-border);
     position: relative;
     z-index: 4;
@@ -3689,12 +3688,13 @@ textarea:focus-visible {
     border: 1px solid transparent;
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    font-size: 0.65rem;
+    font-size: 0.64rem;
     font-weight: 700;
-    padding: 6px 10px;
+    padding: 6px 8px;
     border-radius: 8px;
     cursor: pointer;
     white-space: nowrap;
+    justify-content: center;
     transition: background-color 0.2s var(--ease-fluid), color 0.2s var(--ease-fluid),
                 border-color 0.2s var(--ease-fluid), box-shadow 0.2s var(--ease-fluid);
 }
@@ -3713,9 +3713,14 @@ textarea:focus-visible {
 }
 
 #winGames .arcade-hud-stats {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 12px;
+    border-radius: 10px;
+    background: rgba(7, 11, 20, 0.58);
+    border: 1px solid rgba(148, 163, 184, 0.14);
     font-family: var(--font-mono);
     font-size: 0.68rem;
     font-variant-numeric: tabular-nums;

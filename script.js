@@ -3282,12 +3282,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const arcadeOverlayRestartBtn = document.getElementById('arcadeOverlayRestartBtn');
     const arcadeOverlayNextBtn = document.getElementById('arcadeOverlayNextBtn');
 
-    const ARCADE_GAMES_ORDER = ['asteroids', 'pong', 'contra', 'snake'];
+    const ARCADE_GAMES_ORDER = ['asteroids', 'pong', 'contra', 'snake', 'tetris', 'invaders', 'breakout', 'pacgrid'];
     const ARCADE_HINTS = {
-        asteroids: 'ASTEROIDS: [←/→ or A/D] Rotate • [↑ or W] Thrust • [SPACE] Fire • [SHIFT] Hyperspace • [P] Pause • [R] Restart',
+        asteroids: 'ASTEROIDS: [←/→ or A/D] Rotate • [↑/W] Thrust • [SPACE] Fire • [SHIFT] Hyperspace • [P] Pause • [R] Restart',
         pong: 'CYBER PONG: [↑/↓ or W/S] Move Paddle • First to 7 Points Wins • [P] Pause • [R] Restart',
         contra: 'CONTRA: [←/→ or A/D] Run • [↑/W] Aim Up • [SPACE/Z] Jump • [F/X/J] Fire • [S/L/R] Power-Ups • [P] Pause',
-        snake: 'NEON SNAKE: [Arrows or WASD] Steer • Collect Orbs & Gold Cubes • [P] Pause • [R] Restart'
+        snake: 'NEON SNAKE: [Arrows or WASD] Steer • Collect Orbs & Gold Cubes • [P] Pause • [R] Restart',
+        tetris: 'NEON TETRIS: [←/→ or A/D] Move • [↑/W/X] Rotate • [↓/S] Soft Drop • [SPACE] Hard Drop • [P] Pause • [R] Restart',
+        invaders: 'GALACTIC INVADERS: [←/→ or A/D] Move • [SPACE/F] Fire Laser • Hit UFO for +300 • [P] Pause • [R] Restart',
+        breakout: 'CYBER BREAKOUT: [←/→ or A/D or Mouse] Move Paddle • [SPACE/Click] Launch • [W] Wide • [M] Multi-Ball',
+        pacgrid: 'PAC-GRID: [Arrows or WASD] Queue Turn • Power Pellets Frighten Ghosts (200/400/800) • [P] Pause • [R] Restart'
     };
 
     let currentArcadeGame = 'asteroids';
@@ -3299,9 +3303,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let arcadeHighScores = (() => {
         try {
             const parsed = JSON.parse(localStorage.getItem('lucas_arcade_highs') || '{}');
-            return { asteroids: 0, pong: 0, contra: 0, snake: 0, ...parsed };
+            return { asteroids: 0, pong: 0, contra: 0, snake: 0, tetris: 0, invaders: 0, breakout: 0, pacgrid: 0, ...parsed };
         } catch (e) {
-            return { asteroids: 0, pong: 0, contra: 0, snake: 0 };
+            return { asteroids: 0, pong: 0, contra: 0, snake: 0, tetris: 0, invaders: 0, breakout: 0, pacgrid: 0 };
         }
     })();
     const arcadeKeys = {};
@@ -3604,18 +3608,397 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentArcadeGame === 'snake') setArcadeMeta('LEN 4');
     }
 
+    // --- GAME 5: NEON TETRIS STATE (10x20, 7-BAG, GHOST, WALL-KICK) ---
+    const TETRIS_SHAPES = {
+        I: { color: '#06b6d4', cells: [[0,1],[1,1],[2,1],[3,1]], size: 4 },
+        O: { color: '#fbbf24', cells: [[0,0],[1,0],[0,1],[1,1]], size: 2 },
+        T: { color: '#a855f7', cells: [[1,0],[0,1],[1,1],[2,1]], size: 3 },
+        S: { color: '#14b8a6', cells: [[1,0],[2,0],[0,1],[1,1]], size: 3 },
+        Z: { color: '#f43f5e', cells: [[0,0],[1,0],[1,1],[2,1]], size: 3 },
+        J: { color: '#3b82f6', cells: [[0,0],[0,1],[1,1],[2,1]], size: 3 },
+        L: { color: '#f97316', cells: [[2,0],[0,1],[1,1],[2,1]], size: 3 }
+    };
+    const tetrisState = {
+        cols: 10,
+        rows: 20,
+        board: [],
+        bag: [],
+        piece: null,
+        nextType: 'T',
+        level: 1,
+        lines: 0,
+        dropTimer: 0,
+        flashRows: [],
+        flashTimer: 0,
+        bannerText: '',
+        bannerTimer: 0,
+        particles: []
+    };
+
+    function refillTetrisBag() {
+        const types = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+        for (let i = types.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [types[i], types[j]] = [types[j], types[i]];
+        }
+        tetrisState.bag.push(...types);
+    }
+
+    function drawFromTetrisBag() {
+        if (tetrisState.bag.length < 3) refillTetrisBag();
+        return tetrisState.bag.shift();
+    }
+
+    function tetrisCollides(cells, ox, oy) {
+        for (let i = 0; i < cells.length; i++) {
+            const x = cells[i][0] + ox;
+            const y = cells[i][1] + oy;
+            if (x < 0 || x >= tetrisState.cols || y >= tetrisState.rows) return true;
+            if (y >= 0 && tetrisState.board[y][x]) return true;
+        }
+        return false;
+    }
+
+    function spawnTetrisPiece() {
+        const type = tetrisState.nextType || drawFromTetrisBag();
+        tetrisState.nextType = drawFromTetrisBag();
+        const def = TETRIS_SHAPES[type];
+        const piece = {
+            type,
+            color: def.color,
+            size: def.size,
+            cells: def.cells.map(c => [c[0], c[1]]),
+            x: Math.floor((tetrisState.cols - def.size) / 2),
+            y: type === 'I' ? -1 : 0
+        };
+        if (tetrisCollides(piece.cells, piece.x, piece.y)) {
+            tetrisState.piece = piece;
+            arcadeLives = 0;
+            updateArcadeHud();
+            triggerArcadeEnd('gameover', 'STACK OVERFLOW');
+            return false;
+        }
+        tetrisState.piece = piece;
+        return true;
+    }
+
+    function rotateTetrisPiece() {
+        const p = tetrisState.piece;
+        if (!p || p.type === 'O') return;
+        const rotated = p.cells.map(([cx, cy]) => [p.size - 1 - cy, cx]);
+        const kicks = [0, -1, 1, -2, 2];
+        for (const dx of kicks) {
+            if (!tetrisCollides(rotated, p.x + dx, p.y)) {
+                p.cells = rotated;
+                p.x += dx;
+                playTone(620, 'triangle', 0.03, 0.018, 760);
+                return;
+            }
+        }
+    }
+
+    function lockTetrisPiece() {
+        const p = tetrisState.piece;
+        if (!p) return;
+        for (const [cx, cy] of p.cells) {
+            const bx = p.x + cx;
+            const by = p.y + cy;
+            if (by >= 0 && by < tetrisState.rows && bx >= 0 && bx < tetrisState.cols) {
+                tetrisState.board[by][bx] = p.color;
+            }
+        }
+        // Check full rows
+        const fullRows = [];
+        for (let r = 0; r < tetrisState.rows; r++) {
+            if (tetrisState.board[r].every(cell => cell !== null)) fullRows.push(r);
+        }
+        if (fullRows.length > 0) {
+            tetrisState.flashRows = fullRows;
+            tetrisState.flashTimer = 10;
+            const ptsTable = [0, 100, 300, 500, 800];
+            const gain = (ptsTable[fullRows.length] || 800) * tetrisState.level;
+            arcadeScore += gain;
+            tetrisState.lines += fullRows.length;
+            tetrisState.level = 1 + Math.floor(tetrisState.lines / 10);
+            tetrisState.bannerText = fullRows.length === 4 ? `TETRIS! +${gain}` : `${fullRows.length} LINE${fullRows.length > 1 ? 'S' : ''}! +${gain}`;
+            tetrisState.bannerTimer = 50;
+            const boardX = 225, boardY = 10, cell = 17;
+            fullRows.forEach(r => {
+                for (let c = 0; c < tetrisState.cols; c++) {
+                    tetrisState.particles.push({
+                        x: boardX + c * cell + cell / 2,
+                        y: boardY + r * cell + cell / 2,
+                        vx: (Math.random() - 0.5) * 4.2,
+                        vy: (Math.random() - 0.5) * 4.2 - 1,
+                        life: 24,
+                        color: tetrisState.board[r][c] || '#5eead4'
+                    });
+                }
+            });
+            for (let i = fullRows.length - 1; i >= 0; i--) {
+                tetrisState.board.splice(fullRows[i], 1);
+            }
+            while (tetrisState.board.length < tetrisState.rows) {
+                tetrisState.board.unshift(Array(tetrisState.cols).fill(null));
+            }
+            setArcadeMeta(`LVL ${tetrisState.level} • ${tetrisState.lines}L`);
+            updateArcadeHud();
+            playArcadeSfx(fullRows.length === 4 ? 'stationActivate' : 'notification', 120);
+        } else {
+            playTone(220, 'sine', 0.035, 0.02);
+        }
+        spawnTetrisPiece();
+    }
+
+    function hardDropTetris() {
+        const p = tetrisState.piece;
+        if (!p) return;
+        let dropped = 0;
+        while (!tetrisCollides(p.cells, p.x, p.y + 1)) {
+            p.y++;
+            dropped++;
+        }
+        arcadeScore += dropped * 2;
+        updateArcadeHud();
+        playTone(340, 'square', 0.04, 0.022, 140);
+        lockTetrisPiece();
+    }
+
+    function initTetrisGame() {
+        tetrisState.board = Array.from({ length: tetrisState.rows }, () => Array(tetrisState.cols).fill(null));
+        tetrisState.bag = [];
+        refillTetrisBag();
+        tetrisState.nextType = drawFromTetrisBag();
+        tetrisState.level = 1;
+        tetrisState.lines = 0;
+        tetrisState.dropTimer = 0;
+        tetrisState.flashRows = [];
+        tetrisState.flashTimer = 0;
+        tetrisState.bannerText = '';
+        tetrisState.bannerTimer = 0;
+        tetrisState.particles = [];
+        spawnTetrisPiece();
+        if (currentArcadeGame === 'tetris') setArcadeMeta('LVL 1 • 0L');
+    }
+
+    // --- GAME 6: GALACTIC INVADERS STATE (SPACE INVADERS) ---
+    const invadersState = {
+        playerX: 292,
+        playerCooldown: 0,
+        playerInvuln: 0,
+        bullets: [],
+        enemyBullets: [],
+        aliens: [],
+        bunkers: [],
+        ufo: null,
+        ufoTimer: 360,
+        dir: 1,
+        marchTimer: 0,
+        animPhase: 0,
+        wave: 1,
+        shake: 0,
+        particles: []
+    };
+
+    function buildInvadersWave(waveNum) {
+        invadersState.aliens = [];
+        invadersState.bullets = [];
+        invadersState.enemyBullets = [];
+        invadersState.dir = 1;
+        invadersState.marchTimer = 0;
+        invadersState.wave = waveNum;
+        const rows = 5, cols = 10;
+        for (let r = 0; r < rows; r++) {
+            const type = r === 0 ? 'squid' : (r <= 2 ? 'crab' : 'octo');
+            const color = r === 0 ? '#f43f5e' : (r <= 2 ? '#a855f7' : '#14b8a6');
+            const pts = r === 0 ? 40 : (r <= 2 ? 20 : 10);
+            for (let c = 0; c < cols; c++) {
+                invadersState.aliens.push({
+                    x: 78 + c * 46,
+                    y: 46 + r * 30,
+                    w: 26,
+                    h: 18,
+                    type,
+                    color,
+                    pts,
+                    alive: true
+                });
+            }
+        }
+        if (currentArcadeGame === 'invaders') setArcadeMeta(`WAVE ${waveNum}`);
+    }
+
+    function buildInvadersBunkers() {
+        invadersState.bunkers = [];
+        const bunkerXs = [92, 224, 356, 488];
+        bunkerXs.forEach(bx => {
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 6; c++) {
+                    if (r === 3 && (c === 2 || c === 3)) continue;
+                    invadersState.bunkers.push({ x: bx + c * 8, y: 274 + r * 7, w: 7, h: 6, hp: 2 });
+                }
+            }
+        });
+    }
+
+    function initInvadersGame() {
+        invadersState.playerX = 294;
+        invadersState.playerCooldown = 0;
+        invadersState.playerInvuln = 40;
+        invadersState.ufo = null;
+        invadersState.ufoTimer = 340;
+        invadersState.shake = 0;
+        invadersState.particles = [];
+        buildInvadersBunkers();
+        buildInvadersWave(1);
+    }
+
+    // --- GAME 7: CYBER BREAKOUT STATE (ARKANOID / BRICK BREAKER) ---
+    const breakoutState = {
+        paddleX: 260,
+        paddleW: 100,
+        wideTimer: 0,
+        balls: [],
+        bricks: [],
+        powerups: [],
+        particles: [],
+        stage: 1,
+        launched: false
+    };
+
+    function buildBreakoutStage(stageNum) {
+        breakoutState.stage = stageNum;
+        breakoutState.bricks = [];
+        breakoutState.powerups = [];
+        const rows = 6, cols = 10;
+        const colors = ['#f43f5e', '#f97316', '#fbbf24', '#14b8a6', '#06b6d4', '#a855f7'];
+        const padX = 22, brickW = 54, brickH = 16, gap = 4;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const armored = r < (stageNum > 1 ? 2 : 1);
+                breakoutState.bricks.push({
+                    x: padX + c * (brickW + gap),
+                    y: 38 + r * (brickH + gap),
+                    w: brickW,
+                    h: brickH,
+                    hp: armored ? 2 : 1,
+                    maxHp: armored ? 2 : 1,
+                    color: colors[r % colors.length],
+                    pts: armored ? 100 : 50
+                });
+            }
+        }
+        breakoutState.paddleW = 100;
+        breakoutState.wideTimer = 0;
+        breakoutState.launched = false;
+        breakoutState.balls = [{
+            x: breakoutState.paddleX + breakoutState.paddleW / 2,
+            y: 318,
+            vx: 3.6 + Math.min(2, stageNum * 0.35),
+            vy: -(4.0 + Math.min(2, stageNum * 0.35)),
+            trail: []
+        }];
+        if (currentArcadeGame === 'breakout') setArcadeMeta(`STAGE ${stageNum}`);
+    }
+
+    function initBreakoutGame() {
+        breakoutState.paddleX = 260;
+        breakoutState.particles = [];
+        buildBreakoutStage(1);
+    }
+
+    // --- GAME 8: PAC-GRID STATE (NEON MAZE CHOMPER) ---
+    const PAC_MAZE_TEMPLATE = [
+        '#####################',
+        '#o........#........o#',
+        '#.##.###..#..###.##.#',
+        '#...................#',
+        '#.##.#.#######.#.##.#',
+        '#....#....#....#....#',
+        '####.###  #  ###.####',
+        '   #.#   GGG   #.#   ',
+        '####.# ##   ## #.####',
+        '........  G  ........',
+        '####.# ####### #.####',
+        '#....#....#....#....#',
+        '#.##.###..#..###.##.#',
+        '#o........P........o#',
+        '#####################'
+    ];
+    const pacState = {
+        cell: 22,
+        offsetX: 79,
+        offsetY: 15,
+        grid: [],
+        pelletsLeft: 0,
+        player: { x: 10, y: 13, dir: { x: -1, y: 0 }, nextDir: { x: -1, y: 0 }, mouth: 0 },
+        ghosts: [],
+        frightTimer: 0,
+        comboCount: 0,
+        level: 1,
+        tick: 0,
+        popups: []
+    };
+
+    function initPacGridLevel(levelNum) {
+        pacState.level = levelNum;
+        pacState.grid = [];
+        pacState.pelletsLeft = 0;
+        pacState.frightTimer = 0;
+        pacState.comboCount = 0;
+        pacState.popups = [];
+        pacState.tick = 0;
+        const ghostColors = ['#f43f5e', '#ec4899', '#06b6d4', '#f97316'];
+        pacState.ghosts = [];
+        let gIdx = 0;
+
+        for (let r = 0; r < PAC_MAZE_TEMPLATE.length; r++) {
+            const row = [];
+            for (let c = 0; c < PAC_MAZE_TEMPLATE[r].length; c++) {
+                const ch = PAC_MAZE_TEMPLATE[r][c];
+                if (ch === '#') row.push(1);
+                else if (ch === '.') { row.push(2); pacState.pelletsLeft++; }
+                else if (ch === 'o') { row.push(3); pacState.pelletsLeft++; }
+                else if (ch === 'P') {
+                    row.push(0);
+                    pacState.player = { x: c, y: r, dir: { x: -1, y: 0 }, nextDir: { x: -1, y: 0 }, mouth: 0 };
+                } else if (ch === 'G') {
+                    row.push(0);
+                    pacState.ghosts.push({
+                        x: c, y: r, homeX: c, homeY: r,
+                        dir: { x: gIdx % 2 === 0 ? 1 : -1, y: 0 },
+                        color: ghostColors[gIdx % ghostColors.length]
+                    });
+                    gIdx++;
+                } else {
+                    row.push(0);
+                }
+            }
+            pacState.grid.push(row);
+        }
+        if (currentArcadeGame === 'pacgrid') setArcadeMeta(`LVL ${levelNum}`);
+    }
+
+    function initPacGridGame() {
+        initPacGridLevel(1);
+    }
+
     function resetActiveArcadeGame() {
         clearArcadeTimers();
         clearArcadeKeys();
         arcadeStatus = 'playing';
         arcadeScore = 0;
-        arcadeLives = currentArcadeGame === 'snake' ? 1 : 3;
+        arcadeLives = (currentArcadeGame === 'snake' || currentArcadeGame === 'tetris') ? 1 : 3;
         hideArcadeOverlay();
         if (arcadePauseBtn) arcadePauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE';
         initAsteroidsGame();
         initPongGame();
         initContraGame();
         initSnakeGame();
+        initTetrisGame();
+        initInvadersGame();
+        initBreakoutGame();
+        initPacGridGame();
         updateArcadeHud();
         ensureArcadeLoop();
     }
@@ -3712,6 +4095,43 @@ document.addEventListener('DOMContentLoaded', () => {
             else if ((k === 'arrowright' || k === 'd') && snakeState.dir.x === 0) snakeState.nextDir = { x: 1, y: 0 };
         }
 
+        // Neon Tetris immediate move, rotate, soft/hard drop
+        if (currentArcadeGame === 'tetris' && tetrisState.piece) {
+            const p = tetrisState.piece;
+            if ((k === 'arrowleft' || k === 'a') && !tetrisCollides(p.cells, p.x - 1, p.y)) {
+                p.x--;
+                playTone(460, 'sine', 0.02, 0.015);
+            } else if ((k === 'arrowright' || k === 'd') && !tetrisCollides(p.cells, p.x + 1, p.y)) {
+                p.x++;
+                playTone(460, 'sine', 0.02, 0.015);
+            } else if (k === 'arrowup' || k === 'w' || k === 'x') {
+                rotateTetrisPiece();
+            } else if (k === 'arrowdown' || k === 's') {
+                if (!tetrisCollides(p.cells, p.x, p.y + 1)) {
+                    p.y++;
+                    arcadeScore += 1;
+                    tetrisState.dropTimer = 0;
+                    updateArcadeHud();
+                }
+            } else if (k === ' ') {
+                hardDropTetris();
+            }
+        }
+
+        // Cyber Breakout ball launch
+        if (currentArcadeGame === 'breakout' && k === ' ' && !breakoutState.launched) {
+            breakoutState.launched = true;
+            playTone(680, 'triangle', 0.05, 0.025, 980);
+        }
+
+        // Pac-Grid buffered turn queuing
+        if (currentArcadeGame === 'pacgrid') {
+            if (k === 'arrowup' || k === 'w') pacState.player.nextDir = { x: 0, y: -1 };
+            else if (k === 'arrowdown' || k === 's') pacState.player.nextDir = { x: 0, y: 1 };
+            else if (k === 'arrowleft' || k === 'a') pacState.player.nextDir = { x: -1, y: 0 };
+            else if (k === 'arrowright' || k === 'd') pacState.player.nextDir = { x: 1, y: 0 };
+        }
+
         if (k === 'shift' && currentArcadeGame === 'asteroids') {
             const w = arcadeCanvas ? arcadeCanvas.width : 620;
             const h = arcadeCanvas ? arcadeCanvas.height : 360;
@@ -3722,6 +4142,22 @@ document.addEventListener('DOMContentLoaded', () => {
             astState.ship.vy = 0;
             astState.rings.push({ x: astState.ship.x, y: astState.ship.y, r: 6, life: 18 });
             playTone(620, 'sine', 0.09, 0.03, 1240);
+        }
+    });
+
+    // Mouse paddle control & click-to-launch for Cyber Breakout
+    arcadeCanvas?.addEventListener('mousemove', (e) => {
+        if (currentArcadeGame !== 'breakout' || arcadeStatus !== 'playing') return;
+        const rect = arcadeCanvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const scaleX = arcadeCanvas.width / rect.width;
+        const mx = (e.clientX - rect.left) * scaleX;
+        breakoutState.paddleX = Math.max(8, Math.min(arcadeCanvas.width - breakoutState.paddleW - 8, mx - breakoutState.paddleW / 2));
+    });
+    arcadeCanvas?.addEventListener('click', () => {
+        if (currentArcadeGame === 'breakout' && arcadeStatus === 'playing' && !breakoutState.launched) {
+            breakoutState.launched = true;
+            playTone(680, 'triangle', 0.05, 0.025, 980);
         }
     });
 
@@ -4600,6 +5036,718 @@ document.addEventListener('DOMContentLoaded', () => {
                 aCtx.fillStyle = p.color;
                 aCtx.fillRect(p.x, p.y, 2.5, 2.5);
                 if (p.life <= 0) snakeState.particles.splice(i, 1);
+            }
+            aCtx.globalAlpha = 1;
+        } else if (currentArcadeGame === 'tetris') {
+            const cell = 17;
+            const boardW = tetrisState.cols * cell;
+            const boardH = tetrisState.rows * cell;
+            const boardX = Math.floor((W - boardW) / 2);
+            const boardY = Math.floor((H - boardH) / 2);
+
+            // Gravity drop
+            const dropInterval = Math.max(6, 44 - (tetrisState.level - 1) * 4);
+            tetrisState.dropTimer++;
+            if (tetrisState.dropTimer >= dropInterval) {
+                tetrisState.dropTimer = 0;
+                const p = tetrisState.piece;
+                if (p) {
+                    if (!tetrisCollides(p.cells, p.x, p.y + 1)) {
+                        p.y++;
+                    } else {
+                        lockTetrisPiece();
+                        if (arcadeStatus !== 'playing') {
+                            aCtx.restore();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Board frame & grid
+            aCtx.fillStyle = 'rgba(6, 10, 22, 0.94)';
+            aCtx.fillRect(boardX, boardY, boardW, boardH);
+            aCtx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+            for (let c = 0; c <= tetrisState.cols; c++) {
+                aCtx.beginPath(); aCtx.moveTo(boardX + c * cell, boardY); aCtx.lineTo(boardX + c * cell, boardY + boardH); aCtx.stroke();
+            }
+            for (let r = 0; r <= tetrisState.rows; r++) {
+                aCtx.beginPath(); aCtx.moveTo(boardX, boardY + r * cell); aCtx.lineTo(boardX + boardW, boardY + r * cell); aCtx.stroke();
+            }
+            aCtx.strokeStyle = `rgba(${rgb}, 0.65)`;
+            aCtx.lineWidth = 2;
+            aCtx.strokeRect(boardX - 1, boardY - 1, boardW + 2, boardH + 2);
+            aCtx.lineWidth = 1;
+
+            const drawCell = (gx, gy, color, alpha = 1) => {
+                if (gy < 0) return;
+                const px = boardX + gx * cell;
+                const py = boardY + gy * cell;
+                aCtx.save();
+                aCtx.globalAlpha = alpha;
+                aCtx.fillStyle = color;
+                aCtx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+                aCtx.fillStyle = 'rgba(255,255,255,0.28)';
+                aCtx.fillRect(px + 2, py + 2, cell - 4, 3);
+                aCtx.restore();
+            };
+
+            // Locked cells
+            for (let r = 0; r < tetrisState.rows; r++) {
+                for (let c = 0; c < tetrisState.cols; c++) {
+                    if (tetrisState.board[r][c]) drawCell(c, r, tetrisState.board[r][c], 1);
+                }
+            }
+
+            // Ghost piece & active piece
+            const p = tetrisState.piece;
+            if (p) {
+                let ghostY = p.y;
+                while (!tetrisCollides(p.cells, p.x, ghostY + 1)) ghostY++;
+                p.cells.forEach(([cx, cy]) => drawCell(p.x + cx, ghostY + cy, p.color, 0.22));
+                p.cells.forEach(([cx, cy]) => drawCell(p.x + cx, p.y + cy, p.color, 1));
+            }
+
+            // Line clear flash
+            if (tetrisState.flashTimer > 0) {
+                tetrisState.flashTimer--;
+                aCtx.fillStyle = `rgba(255, 255, 255, ${tetrisState.flashTimer / 12})`;
+                tetrisState.flashRows.forEach(r => aCtx.fillRect(boardX, boardY + r * cell, boardW, cell));
+            }
+
+            // Right HUD Panel: NEXT piece, LEVEL, LINES
+            const panelX = boardX + boardW + 18;
+            aCtx.fillStyle = 'rgba(11, 16, 30, 0.85)';
+            aCtx.fillRect(panelX, 18, 162, 118);
+            aCtx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+            aCtx.strokeRect(panelX, 18, 162, 118);
+            aCtx.fillStyle = '#94a3b8';
+            aCtx.font = 'bold 10px JetBrains Mono';
+            aCtx.fillText('NEXT PIECE', panelX + 12, 36);
+            const nextDef = TETRIS_SHAPES[tetrisState.nextType];
+            if (nextDef) {
+                const previewCell = 18;
+                const ox = panelX + 81 - (nextDef.size * previewCell) / 2;
+                const oy = 82 - (nextDef.size * previewCell) / 2;
+                nextDef.cells.forEach(([cx, cy]) => {
+                    aCtx.fillStyle = nextDef.color;
+                    aCtx.fillRect(ox + cx * previewCell + 1, oy + cy * previewCell + 1, previewCell - 2, previewCell - 2);
+                });
+            }
+
+            aCtx.fillStyle = 'rgba(11, 16, 30, 0.85)';
+            aCtx.fillRect(panelX, 150, 162, 92);
+            aCtx.strokeStyle = 'rgba(20, 184, 166, 0.4)';
+            aCtx.strokeRect(panelX, 150, 162, 92);
+            aCtx.fillStyle = '#94a3b8';
+            aCtx.fillText('LEVEL', panelX + 14, 174);
+            aCtx.fillStyle = '#2dd4bf';
+            aCtx.font = 'bold 18px JetBrains Mono';
+            aCtx.fillText(String(tetrisState.level), panelX + 14, 196);
+            aCtx.fillStyle = '#94a3b8';
+            aCtx.font = 'bold 10px JetBrains Mono';
+            aCtx.fillText('LINES CLEARED', panelX + 14, 218);
+            aCtx.fillStyle = '#f8fafc';
+            aCtx.font = 'bold 16px JetBrains Mono';
+            aCtx.fillText(String(tetrisState.lines), panelX + 14, 236);
+
+            // Left HUD Panel: Quick Controls + Combo Banner
+            const leftX = 24;
+            aCtx.fillStyle = 'rgba(11, 16, 30, 0.72)';
+            aCtx.fillRect(leftX, 18, 176, 130);
+            aCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+            aCtx.strokeRect(leftX, 18, 176, 130);
+            aCtx.fillStyle = '#2dd4bf';
+            aCtx.font = 'bold 10px JetBrains Mono';
+            aCtx.fillText('NEON TETRIS // 7-BAG', leftX + 12, 38);
+            aCtx.fillStyle = '#94a3b8';
+            aCtx.font = '10px JetBrains Mono';
+            aCtx.fillText('← / →   MOVE', leftX + 12, 62);
+            aCtx.fillText('↑ / X   ROTATE', leftX + 12, 82);
+            aCtx.fillText('↓       SOFT DROP', leftX + 12, 102);
+            aCtx.fillText('SPACE   HARD DROP', leftX + 12, 122);
+
+            if (tetrisState.bannerTimer > 0) {
+                tetrisState.bannerTimer--;
+                aCtx.save();
+                aCtx.shadowBlur = 12;
+                aCtx.shadowColor = '#f97316';
+                aCtx.fillStyle = '#fbbf24';
+                aCtx.font = 'bold 14px JetBrains Mono';
+                aCtx.fillText(tetrisState.bannerText, leftX + 12, 190);
+                aCtx.restore();
+            }
+
+            for (let i = tetrisState.particles.length - 1; i >= 0; i--) {
+                const pt = tetrisState.particles[i];
+                pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.1; pt.life--;
+                aCtx.globalAlpha = Math.max(0, pt.life / 24);
+                aCtx.fillStyle = pt.color;
+                aCtx.fillRect(pt.x, pt.y, 3, 3);
+                if (pt.life <= 0) tetrisState.particles.splice(i, 1);
+            }
+            aCtx.globalAlpha = 1;
+        } else if (currentArcadeGame === 'invaders') {
+            if (invadersState.shake > 0) {
+                invadersState.shake--;
+                aCtx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+            }
+            if (arcadeKeys['arrowleft'] || arcadeKeys['a']) invadersState.playerX = Math.max(18, invadersState.playerX - 4.8);
+            if (arcadeKeys['arrowright'] || arcadeKeys['d']) invadersState.playerX = Math.min(W - 50, invadersState.playerX + 4.8);
+            if (invadersState.playerCooldown > 0) invadersState.playerCooldown--;
+            if (invadersState.playerInvuln > 0) invadersState.playerInvuln--;
+
+            if ((arcadeKeys[' '] || arcadeKeys['f']) && invadersState.playerCooldown === 0) {
+                invadersState.bullets.push({ x: invadersState.playerX + 16, y: H - 36, vy: -8.2 });
+                invadersState.playerCooldown = 14;
+                playTone(1120, 'square', 0.04, 0.02, 420);
+            }
+
+            // UFO saucer
+            invadersState.ufoTimer--;
+            if (!invadersState.ufo && invadersState.ufoTimer <= 0) {
+                const fromLeft = Math.random() < 0.5;
+                invadersState.ufo = { x: fromLeft ? -36 : W + 4, y: 18, vx: fromLeft ? 2.4 : -2.4, w: 36, h: 14 };
+                invadersState.ufoTimer = 460 + Math.floor(Math.random() * 240);
+            }
+            if (invadersState.ufo) {
+                const u = invadersState.ufo;
+                u.x += u.vx;
+                aCtx.save();
+                aCtx.shadowBlur = 12;
+                aCtx.shadowColor = '#f43f5e';
+                aCtx.fillStyle = '#fb7185';
+                aCtx.fillRect(u.x + 8, u.y, 20, 6);
+                aCtx.fillRect(u.x, u.y + 5, 36, 7);
+                aCtx.restore();
+                if (u.x < -50 || u.x > W + 50) invadersState.ufo = null;
+            }
+
+            // Alien formation march
+            const aliveAliens = invadersState.aliens.filter(a => a.alive);
+            if (aliveAliens.length === 0) {
+                arcadeScore += 300;
+                updateArcadeHud();
+                playArcadeSfx('stationActivate', 250);
+                buildInvadersWave(invadersState.wave + 1);
+            } else {
+                const stepDelay = Math.max(4, Math.floor((aliveAliens.length / 50) * 26) - (invadersState.wave - 1) * 2);
+                invadersState.marchTimer++;
+                if (invadersState.marchTimer >= stepDelay) {
+                    invadersState.marchTimer = 0;
+                    invadersState.animPhase = 1 - invadersState.animPhase;
+                    let hitEdge = false;
+                    aliveAliens.forEach(a => {
+                        if ((invadersState.dir > 0 && a.x + a.w >= W - 18) || (invadersState.dir < 0 && a.x <= 18)) {
+                            hitEdge = true;
+                        }
+                    });
+                    if (hitEdge) {
+                        invadersState.dir *= -1;
+                        aliveAliens.forEach(a => { a.y += 14; });
+                    } else {
+                        aliveAliens.forEach(a => { a.x += invadersState.dir * 9; });
+                    }
+                    // Random alien fires
+                    if (Math.random() < 0.34 + invadersState.wave * 0.04) {
+                        const shooter = aliveAliens[Math.floor(Math.random() * aliveAliens.length)];
+                        invadersState.enemyBullets.push({ x: shooter.x + shooter.w / 2, y: shooter.y + shooter.h, vy: 3.9 + invadersState.wave * 0.25 });
+                    }
+                }
+
+                // Draw aliens & check breach
+                for (let i = 0; i < aliveAliens.length; i++) {
+                    const a = aliveAliens[i];
+                    aCtx.fillStyle = a.color;
+                    aCtx.fillRect(a.x + 4, a.y, a.w - 8, 6);
+                    aCtx.fillRect(a.x, a.y + 5, a.w, 8);
+                    aCtx.fillStyle = '#04070e';
+                    aCtx.fillRect(a.x + 6, a.y + 7, 4, 3);
+                    aCtx.fillRect(a.x + a.w - 10, a.y + 7, 4, 3);
+                    aCtx.fillStyle = a.color;
+                    const legOff = invadersState.animPhase ? 2 : 0;
+                    aCtx.fillRect(a.x + 2 + legOff, a.y + 13, 4, 4);
+                    aCtx.fillRect(a.x + a.w - 6 - legOff, a.y + 13, 4, 4);
+
+                    if (a.y + a.h >= H - 46) {
+                        arcadeLives = 0;
+                        updateArcadeHud();
+                        aCtx.restore();
+                        triggerArcadeEnd('gameover', 'INVADERS BREACHED DEFENSE');
+                        return;
+                    }
+                }
+            }
+
+            // Draw Bunkers
+            invadersState.bunkers.forEach(bk => {
+                aCtx.fillStyle = bk.hp > 1 ? '#14b8a6' : 'rgba(20, 184, 166, 0.45)';
+                aCtx.fillRect(bk.x, bk.y, bk.w, bk.h);
+            });
+
+            // Player Bullets
+            aCtx.fillStyle = '#5eead4';
+            for (let i = invadersState.bullets.length - 1; i >= 0; i--) {
+                const b = invadersState.bullets[i];
+                b.y += b.vy;
+                aCtx.fillRect(b.x - 1.5, b.y, 3, 10);
+
+                let hit = false;
+                if (invadersState.ufo && b.x > invadersState.ufo.x && b.x < invadersState.ufo.x + invadersState.ufo.w && b.y < invadersState.ufo.y + invadersState.ufo.h && b.y > invadersState.ufo.y) {
+                    arcadeScore += 300;
+                    invadersState.shake = 8;
+                    for (let k = 0; k < 14; k++) invadersState.particles.push({ x: invadersState.ufo.x + 18, y: invadersState.ufo.y + 7, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, life: 22, color: '#fb7185' });
+                    invadersState.ufo = null;
+                    updateArcadeHud();
+                    playArcadeSfx('notification', 120);
+                    hit = true;
+                }
+                if (!hit) {
+                    for (let j = invadersState.bunkers.length - 1; j >= 0; j--) {
+                        const bk = invadersState.bunkers[j];
+                        if (b.x > bk.x && b.x < bk.x + bk.w && b.y < bk.y + bk.h && b.y + 10 > bk.y) {
+                            bk.hp--;
+                            if (bk.hp <= 0) invadersState.bunkers.splice(j, 1);
+                            hit = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hit) {
+                    for (let j = 0; j < invadersState.aliens.length; j++) {
+                        const al = invadersState.aliens[j];
+                        if (al.alive && b.x > al.x && b.x < al.x + al.w && b.y < al.y + al.h && b.y + 10 > al.y) {
+                            al.alive = false;
+                            arcadeScore += al.pts;
+                            invadersState.shake = 3;
+                            for (let k = 0; k < 8; k++) invadersState.particles.push({ x: al.x + 13, y: al.y + 9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 18, color: al.color });
+                            updateArcadeHud();
+                            playTone(260, 'sawtooth', 0.06, 0.025, 80);
+                            hit = true;
+                            break;
+                        }
+                    }
+                }
+                if (hit || b.y < -12) invadersState.bullets.splice(i, 1);
+            }
+
+            // Enemy Bullets
+            aCtx.fillStyle = '#fbbf24';
+            for (let i = invadersState.enemyBullets.length - 1; i >= 0; i--) {
+                const eb = invadersState.enemyBullets[i];
+                eb.y += eb.vy;
+                aCtx.fillRect(eb.x - 1.5, eb.y, 3, 9);
+
+                let hitBunker = false;
+                for (let j = invadersState.bunkers.length - 1; j >= 0; j--) {
+                    const bk = invadersState.bunkers[j];
+                    if (eb.x > bk.x && eb.x < bk.x + bk.w && eb.y + 9 > bk.y && eb.y < bk.y + bk.h) {
+                        bk.hp--;
+                        if (bk.hp <= 0) invadersState.bunkers.splice(j, 1);
+                        hitBunker = true;
+                        break;
+                    }
+                }
+                if (hitBunker) {
+                    invadersState.enemyBullets.splice(i, 1);
+                    continue;
+                }
+                if (invadersState.playerInvuln === 0 && eb.x > invadersState.playerX && eb.x < invadersState.playerX + 32 && eb.y + 9 > H - 30 && eb.y < H - 14) {
+                    invadersState.enemyBullets.splice(i, 1);
+                    arcadeLives--;
+                    invadersState.playerInvuln = 75;
+                    invadersState.shake = 12;
+                    for (let k = 0; k < 14; k++) invadersState.particles.push({ x: invadersState.playerX + 16, y: H - 22, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, life: 22, color: '#fb7185' });
+                    playTone(170, 'sawtooth', 0.2, 0.04, 45);
+                    updateArcadeHud();
+                    if (arcadeLives <= 0) {
+                        aCtx.restore();
+                        triggerArcadeEnd('gameover', 'CANNON DESTROYED');
+                        return;
+                    }
+                    continue;
+                }
+                if (eb.y > H + 10) invadersState.enemyBullets.splice(i, 1);
+            }
+
+            // Player Cannon
+            if (invadersState.playerInvuln % 6 < 4) {
+                aCtx.save();
+                aCtx.shadowBlur = 10;
+                aCtx.shadowColor = `rgb(${rgb})`;
+                aCtx.fillStyle = `rgb(${rgb})`;
+                aCtx.fillRect(invadersState.playerX, H - 24, 32, 10);
+                aCtx.fillRect(invadersState.playerX + 12, H - 31, 8, 7);
+                aCtx.restore();
+            }
+
+            for (let i = invadersState.particles.length - 1; i >= 0; i--) {
+                const pt = invadersState.particles[i];
+                pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+                aCtx.globalAlpha = Math.max(0, pt.life / 22);
+                aCtx.fillStyle = pt.color;
+                aCtx.fillRect(pt.x, pt.y, 2.5, 2.5);
+                if (pt.life <= 0) invadersState.particles.splice(i, 1);
+            }
+            aCtx.globalAlpha = 1;
+        } else if (currentArcadeGame === 'breakout') {
+            if (arcadeKeys['arrowleft'] || arcadeKeys['a']) breakoutState.paddleX = Math.max(8, breakoutState.paddleX - 6.4);
+            if (arcadeKeys['arrowright'] || arcadeKeys['d']) breakoutState.paddleX = Math.min(W - breakoutState.paddleW - 8, breakoutState.paddleX + 6.4);
+
+            if (breakoutState.wideTimer > 0) {
+                breakoutState.wideTimer--;
+                if (breakoutState.wideTimer === 0) {
+                    breakoutState.paddleW = 100;
+                    breakoutState.paddleX = Math.min(breakoutState.paddleX, W - breakoutState.paddleW - 8);
+                }
+            }
+
+            const paddleY = H - 28;
+            // Draw Bricks
+            breakoutState.bricks.forEach(br => {
+                aCtx.fillStyle = br.color;
+                aCtx.fillRect(br.x, br.y, br.w, br.h);
+                if (br.hp > 1) {
+                    aCtx.strokeStyle = '#ffffff';
+                    aCtx.lineWidth = 1.5;
+                    aCtx.strokeRect(br.x + 1, br.y + 1, br.w - 2, br.h - 2);
+                    aCtx.lineWidth = 1;
+                } else {
+                    aCtx.fillStyle = 'rgba(255,255,255,0.22)';
+                    aCtx.fillRect(br.x + 2, br.y + 2, br.w - 4, 3);
+                }
+            });
+
+            // Power-ups ([W] Wide, [M] Multi-Ball)
+            for (let i = breakoutState.powerups.length - 1; i >= 0; i--) {
+                const pu = breakoutState.powerups[i];
+                pu.y += 2.4;
+                aCtx.fillStyle = pu.type === 'W' ? '#14b8a6' : '#a855f7';
+                aCtx.fillRect(pu.x, pu.y, 22, 14);
+                aCtx.fillStyle = '#ffffff';
+                aCtx.font = 'bold 10px JetBrains Mono';
+                aCtx.fillText(pu.type, pu.x + 7, pu.y + 11);
+
+                if (pu.y + 14 >= paddleY && pu.y <= paddleY + 12 && pu.x + 22 >= breakoutState.paddleX && pu.x <= breakoutState.paddleX + breakoutState.paddleW) {
+                    if (pu.type === 'W') {
+                        breakoutState.paddleW = 148;
+                        breakoutState.wideTimer = 480;
+                    } else if (pu.type === 'M' && breakoutState.balls.length > 0 && breakoutState.balls.length < 5) {
+                        const base = breakoutState.balls[0];
+                        breakoutState.balls.push(
+                            { x: base.x, y: base.y, vx: Math.abs(base.vx) + 1, vy: -Math.abs(base.vy), trail: [] },
+                            { x: base.x, y: base.y, vx: -Math.abs(base.vx) - 1, vy: -Math.abs(base.vy), trail: [] }
+                        );
+                    }
+                    arcadeScore += 150;
+                    updateArcadeHud();
+                    playArcadeSfx('notification', 120);
+                    breakoutState.powerups.splice(i, 1);
+                    continue;
+                }
+                if (pu.y > H + 16) breakoutState.powerups.splice(i, 1);
+            }
+
+            // Balls
+            for (let bi = breakoutState.balls.length - 1; bi >= 0; bi--) {
+                const bl = breakoutState.balls[bi];
+                if (!breakoutState.launched) {
+                    bl.x = breakoutState.paddleX + breakoutState.paddleW / 2;
+                    bl.y = paddleY - 8;
+                } else {
+                    bl.trail.push({ x: bl.x, y: bl.y });
+                    if (bl.trail.length > 8) bl.trail.shift();
+                    bl.x += bl.vx;
+                    bl.y += bl.vy;
+
+                    if (bl.x < 7 || bl.x > W - 7) { bl.vx *= -1; bl.x = Math.max(7, Math.min(W - 7, bl.x)); playTone(520, 'sine', 0.025, 0.018); }
+                    if (bl.y < 7) { bl.vy *= -1; bl.y = 7; playTone(520, 'sine', 0.025, 0.018); }
+
+                    // Paddle bounce
+                    if (bl.vy > 0 && bl.y + 6 >= paddleY && bl.y - 6 <= paddleY + 12 && bl.x >= breakoutState.paddleX - 4 && bl.x <= breakoutState.paddleX + breakoutState.paddleW + 4) {
+                        const rel = (bl.x - (breakoutState.paddleX + breakoutState.paddleW / 2)) / (breakoutState.paddleW / 2);
+                        bl.vx = rel * 5.8;
+                        bl.vy = -Math.min(7.2, Math.abs(bl.vy) * 1.015);
+                        playTone(760, 'triangle', 0.035, 0.022);
+                    }
+
+                    // Brick collision
+                    for (let j = breakoutState.bricks.length - 1; j >= 0; j--) {
+                        const br = breakoutState.bricks[j];
+                        if (bl.x + 6 > br.x && bl.x - 6 < br.x + br.w && bl.y + 6 > br.y && bl.y - 6 < br.y + br.h) {
+                            bl.vy *= -1;
+                            br.hp--;
+                            if (br.hp <= 0) {
+                                arcadeScore += br.pts;
+                                for (let k = 0; k < 8; k++) breakoutState.particles.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, vx: (Math.random() - 0.5) * 4.5, vy: (Math.random() - 0.5) * 4.5, life: 18, color: br.color });
+                                if (Math.random() < 0.16) {
+                                    breakoutState.powerups.push({ x: br.x + br.w / 2 - 11, y: br.y, type: Math.random() < 0.5 ? 'W' : 'M' });
+                                }
+                                breakoutState.bricks.splice(j, 1);
+                                playTone(640, 'square', 0.04, 0.02, 880);
+                            } else {
+                                playTone(380, 'triangle', 0.04, 0.02);
+                            }
+                            updateArcadeHud();
+                            break;
+                        }
+                    }
+
+                    if (bl.y > H + 12) {
+                        breakoutState.balls.splice(bi, 1);
+                    }
+                }
+            }
+
+            if (breakoutState.balls.length === 0) {
+                arcadeLives--;
+                updateArcadeHud();
+                playTone(180, 'sawtooth', 0.18, 0.035, 60);
+                if (arcadeLives <= 0) {
+                    aCtx.restore();
+                    triggerArcadeEnd('gameover', 'SHIELD DEPLETED');
+                    return;
+                }
+                breakoutState.launched = false;
+                breakoutState.balls.push({
+                    x: breakoutState.paddleX + breakoutState.paddleW / 2,
+                    y: paddleY - 8,
+                    vx: 3.6 + Math.min(2, breakoutState.stage * 0.35),
+                    vy: -(4.0 + Math.min(2, breakoutState.stage * 0.35)),
+                    trail: []
+                });
+            }
+
+            if (breakoutState.bricks.length === 0) {
+                arcadeScore += 500;
+                updateArcadeHud();
+                playArcadeSfx('stationActivate', 250);
+                buildBreakoutStage(breakoutState.stage + 1);
+            }
+
+            // Draw Paddle & Balls
+            aCtx.save();
+            aCtx.shadowBlur = 12;
+            aCtx.shadowColor = `rgb(${rgb})`;
+            aCtx.fillStyle = `rgb(${rgb})`;
+            aCtx.fillRect(breakoutState.paddleX, paddleY, breakoutState.paddleW, 11);
+            aCtx.restore();
+
+            breakoutState.balls.forEach(bl => {
+                bl.trail.forEach((pt, idx) => {
+                    aCtx.fillStyle = `rgba(56, 189, 248, ${(idx + 1) / (bl.trail.length * 2.2)})`;
+                    aCtx.beginPath();
+                    aCtx.arc(pt.x, pt.y, 4 * ((idx + 1) / bl.trail.length), 0, Math.PI * 2);
+                    aCtx.fill();
+                });
+                aCtx.save();
+                aCtx.shadowBlur = 10;
+                aCtx.shadowColor = '#ffffff';
+                aCtx.fillStyle = '#ffffff';
+                aCtx.beginPath();
+                aCtx.arc(bl.x, bl.y, 6, 0, Math.PI * 2);
+                aCtx.fill();
+                aCtx.restore();
+            });
+
+            if (!breakoutState.launched) {
+                aCtx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+                aCtx.font = 'bold 11px JetBrains Mono';
+                aCtx.fillText('PRESS SPACE OR CLICK TO LAUNCH', W / 2 - 112, H - 56);
+            }
+
+            for (let i = breakoutState.particles.length - 1; i >= 0; i--) {
+                const pt = breakoutState.particles[i];
+                pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+                aCtx.globalAlpha = pt.life / 18;
+                aCtx.fillStyle = pt.color;
+                aCtx.fillRect(pt.x, pt.y, 2.5, 2.5);
+                if (pt.life <= 0) breakoutState.particles.splice(i, 1);
+            }
+            aCtx.globalAlpha = 1;
+        } else if (currentArcadeGame === 'pacgrid') {
+            const cSize = pacState.cell;
+            const ox = pacState.offsetX;
+            const oy = pacState.offsetY;
+            const rows = pacState.grid.length;
+            const cols = pacState.grid[0].length;
+            const isOpen = (gx, gy) => {
+                if (gy < 0 || gy >= rows) return false;
+                const wx = (gx + cols) % cols;
+                return pacState.grid[gy][wx] !== 1;
+            };
+
+            pacState.tick++;
+            pacState.player.mouth += 0.22;
+            if (pacState.frightTimer > 0) pacState.frightTimer--;
+
+            // Step player every 8 frames (scales slightly with level)
+            const pacStep = Math.max(5, 8 - Math.floor((pacState.level - 1) / 2));
+            if (pacState.tick % pacStep === 0) {
+                const pl = pacState.player;
+                if (isOpen(pl.x + pl.nextDir.x, pl.y + pl.nextDir.y)) {
+                    pl.dir = { ...pl.nextDir };
+                }
+                if (isOpen(pl.x + pl.dir.x, pl.y + pl.dir.y)) {
+                    pl.x = (pl.x + pl.dir.x + cols) % cols;
+                    pl.y = pl.y + pl.dir.y;
+                }
+                const tile = pacState.grid[pl.y][pl.x];
+                if (tile === 2) {
+                    pacState.grid[pl.y][pl.x] = 0;
+                    pacState.pelletsLeft--;
+                    arcadeScore += 10;
+                    updateArcadeHud();
+                    playTone(540, 'sine', 0.02, 0.012);
+                } else if (tile === 3) {
+                    pacState.grid[pl.y][pl.x] = 0;
+                    pacState.pelletsLeft--;
+                    arcadeScore += 50;
+                    pacState.frightTimer = 280;
+                    pacState.comboCount = 0;
+                    updateArcadeHud();
+                    playArcadeSfx('notification', 150);
+                }
+                if (pacState.pelletsLeft <= 0) {
+                    arcadeScore += 500;
+                    updateArcadeHud();
+                    playArcadeSfx('stationActivate', 250);
+                    initPacGridLevel(pacState.level + 1);
+                }
+            }
+
+            // Step ghosts every 10 frames (slower when frightened)
+            const ghostStep = pacState.frightTimer > 0 ? 13 : Math.max(6, 10 - Math.floor((pacState.level - 1) / 2));
+            if (pacState.tick % ghostStep === 0) {
+                const dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+                pacState.ghosts.forEach(g => {
+                    const options = dirs.filter(d => isOpen(g.x + d.x, g.y + d.y) && !(d.x === -g.dir.x && d.y === -g.dir.y));
+                    const choices = options.length ? options : dirs.filter(d => isOpen(g.x + d.x, g.y + d.y));
+                    if (choices.length) {
+                        if (pacState.frightTimer > 0 || Math.random() < 0.35) {
+                            g.dir = choices[Math.floor(Math.random() * choices.length)];
+                        } else {
+                            choices.sort((a, b) => {
+                                const da = Math.hypot((g.x + a.x) - pacState.player.x, (g.y + a.y) - pacState.player.y);
+                                const db = Math.hypot((g.x + b.x) - pacState.player.x, (g.y + b.y) - pacState.player.y);
+                                return da - db;
+                            });
+                            g.dir = choices[0];
+                        }
+                        g.x = (g.x + g.dir.x + cols) % cols;
+                        g.y = g.y + g.dir.y;
+                    }
+                });
+            }
+
+            // Ghost collision check
+            for (let i = 0; i < pacState.ghosts.length; i++) {
+                const g = pacState.ghosts[i];
+                if (g.x === pacState.player.x && g.y === pacState.player.y) {
+                    if (pacState.frightTimer > 0) {
+                        pacState.comboCount++;
+                        const pts = 200 * Math.pow(2, Math.min(3, pacState.comboCount - 1));
+                        arcadeScore += pts;
+                        pacState.popups.push({ x: ox + g.x * cSize, y: oy + g.y * cSize, text: `+${pts}`, life: 36 });
+                        g.x = g.homeX; g.y = g.homeY;
+                        updateArcadeHud();
+                        playTone(920, 'triangle', 0.09, 0.03, 1380);
+                    } else {
+                        arcadeLives--;
+                        updateArcadeHud();
+                        playTone(170, 'sawtooth', 0.22, 0.04, 55);
+                        if (arcadeLives <= 0) {
+                            aCtx.restore();
+                            triggerArcadeEnd('gameover', 'CAUGHT IN THE GRID');
+                            return;
+                        }
+                        pacState.player.x = 10; pacState.player.y = 13;
+                        pacState.player.dir = { x: -1, y: 0 };
+                        pacState.ghosts.forEach(gh => { gh.x = gh.homeX; gh.y = gh.homeY; });
+                        break;
+                    }
+                }
+            }
+
+            // Draw Maze & Pellets
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const tile = pacState.grid[r][c];
+                    const tx = ox + c * cSize;
+                    const ty = oy + r * cSize;
+                    if (tile === 1) {
+                        aCtx.fillStyle = 'rgba(139, 92, 246, 0.22)';
+                        aCtx.fillRect(tx + 1, ty + 1, cSize - 2, cSize - 2);
+                        aCtx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+                        aCtx.strokeRect(tx + 1.5, ty + 1.5, cSize - 3, cSize - 3);
+                    } else if (tile === 2) {
+                        aCtx.fillStyle = '#fde68a';
+                        aCtx.beginPath();
+                        aCtx.arc(tx + cSize / 2, ty + cSize / 2, 2.2, 0, Math.PI * 2);
+                        aCtx.fill();
+                    } else if (tile === 3) {
+                        const pulse = 4.6 + Math.sin(pacState.tick * 0.16) * 1.4;
+                        aCtx.save();
+                        aCtx.shadowBlur = 10;
+                        aCtx.shadowColor = '#14b8a6';
+                        aCtx.fillStyle = '#5eead4';
+                        aCtx.beginPath();
+                        aCtx.arc(tx + cSize / 2, ty + cSize / 2, pulse, 0, Math.PI * 2);
+                        aCtx.fill();
+                        aCtx.restore();
+                    }
+                }
+            }
+
+            // Draw Pac-Grid Chomper
+            const pl = pacState.player;
+            const pcx = ox + pl.x * cSize + cSize / 2;
+            const pcy = oy + pl.y * cSize + cSize / 2;
+            const faceAng = Math.atan2(pl.dir.y, pl.dir.x);
+            const mouthOpen = 0.2 + Math.abs(Math.sin(pl.mouth)) * 0.45;
+            aCtx.save();
+            aCtx.shadowBlur = 10;
+            aCtx.shadowColor = '#fbbf24';
+            aCtx.fillStyle = '#fde047';
+            aCtx.beginPath();
+            aCtx.moveTo(pcx, pcy);
+            aCtx.arc(pcx, pcy, 8.5, faceAng + mouthOpen, faceAng + Math.PI * 2 - mouthOpen);
+            aCtx.closePath();
+            aCtx.fill();
+            aCtx.restore();
+
+            // Draw Ghosts
+            pacState.ghosts.forEach(g => {
+                const gx = ox + g.x * cSize + cSize / 2;
+                const gy = oy + g.y * cSize + cSize / 2;
+                const fright = pacState.frightTimer > 0;
+                const col = fright ? (pacState.frightTimer < 60 && pacState.tick % 10 < 5 ? '#f8fafc' : '#3b82f6') : g.color;
+                aCtx.save();
+                aCtx.shadowBlur = 9;
+                aCtx.shadowColor = col;
+                aCtx.fillStyle = col;
+                aCtx.beginPath();
+                aCtx.arc(gx, gy - 1, 8, Math.PI, 0);
+                aCtx.lineTo(gx + 8, gy + 7);
+                aCtx.lineTo(gx - 8, gy + 7);
+                aCtx.closePath();
+                aCtx.fill();
+                aCtx.restore();
+                aCtx.fillStyle = '#ffffff';
+                aCtx.fillRect(gx - 4, gy - 3, 2.5, 3);
+                aCtx.fillRect(gx + 1.5, gy - 3, 2.5, 3);
+            });
+
+            // Combo popups
+            for (let i = pacState.popups.length - 1; i >= 0; i--) {
+                const pop = pacState.popups[i];
+                pop.y -= 0.6;
+                pop.life--;
+                aCtx.globalAlpha = Math.max(0, pop.life / 36);
+                aCtx.fillStyle = '#5eead4';
+                aCtx.font = 'bold 11px JetBrains Mono';
+                aCtx.fillText(pop.text, pop.x, pop.y);
+                if (pop.life <= 0) pacState.popups.splice(i, 1);
             }
             aCtx.globalAlpha = 1;
         }

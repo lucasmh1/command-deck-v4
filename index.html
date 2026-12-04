@@ -1436,19 +1436,23 @@
         </div>
     </div>
 
-    <!-- 7. MINIGAME ARCADE POP-OUT (ASTEROIDS, PONG, CONTRA, NEON SNAKE) -->
-    <div class="holo-window arcade-cabinet-window" id="winGames" style="top: 76px; left: 50%; transform: translateX(-50%); width: 660px;">
+    <!-- 7. MINIGAME ARCADE POP-OUT (8 RETRO-FUTURISTIC CLASSICS) -->
+    <div class="holo-window arcade-cabinet-window" id="winGames" style="top: 64px; left: 50%; transform: translateX(-50%); width: 680px;">
         <div class="holo-header arcade-header">
-            <div class="holo-title"><i class="fa-solid fa-gamepad"></i> COMMAND DECK ARCADE // TACTICAL SIMULATIONS</div>
+            <div class="holo-title"><i class="fa-solid fa-gamepad"></i> COMMAND DECK ARCADE // 8-IN-1 RETRO SIMULATIONS</div>
             <button class="holo-close" data-close="winGames"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="holo-body arcade-body">
-            <div class="arcade-top-bar">
-                <div class="arcade-game-tabs" id="arcadeGameTabs" role="tablist">
+            <div class="arcade-top-bar arcade-top-bar-8">
+                <div class="arcade-game-tabs arcade-game-tabs-8" id="arcadeGameTabs" role="tablist">
                     <button type="button" class="arcade-tab active" data-game="asteroids" role="tab" aria-selected="true"><i class="fa-solid fa-meteor"></i> ASTEROIDS</button>
                     <button type="button" class="arcade-tab" data-game="pong" role="tab" aria-selected="false"><i class="fa-solid fa-table-tennis-paddle-ball"></i> CYBER PONG</button>
                     <button type="button" class="arcade-tab" data-game="contra" role="tab" aria-selected="false"><i class="fa-solid fa-person-rifle"></i> CONTRA</button>
                     <button type="button" class="arcade-tab" data-game="snake" role="tab" aria-selected="false"><i class="fa-solid fa-staff-snake"></i> NEON SNAKE</button>
+                    <button type="button" class="arcade-tab" data-game="tetris" role="tab" aria-selected="false"><i class="fa-solid fa-shapes"></i> TETRIS</button>
+                    <button type="button" class="arcade-tab" data-game="invaders" role="tab" aria-selected="false"><i class="fa-solid fa-jet-fighter-up"></i> INVADERS</button>
+                    <button type="button" class="arcade-tab" data-game="breakout" role="tab" aria-selected="false"><i class="fa-solid fa-cubes-stacked"></i> BREAKOUT</button>
+                    <button type="button" class="arcade-tab" data-game="pacgrid" role="tab" aria-selected="false"><i class="fa-solid fa-ghost"></i> PAC-GRID</button>
                 </div>
                 <div class="arcade-hud-stats">
                     <span>SCORE <strong id="arcadeScore">0</strong></span>
